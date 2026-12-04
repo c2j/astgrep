@@ -66,3 +66,10 @@ migration_state.json
 # Migration temporary files
 *.migration.tmp
 rsync_*.log
+
+# Oink docs build outputs
+docs/public/
+docs/resources/
+docs/*.zip
+docs/.hugo_build.lock
+docs/.hugo_cache/
