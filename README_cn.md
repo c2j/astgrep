@@ -1,5 +1,7 @@
 # astgrep
 
+📄 文档站点：https://c2j.github.io/astgrep/（含离线包 astgrep-docs-offline.zip 下载）
+
 一个高性能、多语言的静态代码分析工具，专注于安全漏洞和代码质量检测，使用 Rust 实现。
 
 ## 特性

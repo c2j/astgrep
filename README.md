@@ -1,5 +1,7 @@
 # astgrep
 
+📄 Documentation: https://c2j.github.io/astgrep/
+
 A high-performance, multi-language static code analysis tool for security vulnerabilities and code quality, implemented in Rust.
 
 ## Features
