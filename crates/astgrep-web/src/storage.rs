@@ -270,12 +270,18 @@ impl Storage for SqliteStorage {
             };
 
             let job = Job {
-                id: Uuid::parse_str(row.id.as_deref().unwrap_or_default()).map_err(|e| {
-                    WebError::internal_server_error(format!("Invalid job ID: {}", e))
-                })?,
+                id: Uuid::parse_str(row.id.as_deref().ok_or_else(|| {
+                    WebError::internal_server_error("Job row has NULL id".to_string())
+                })?)
+                .map_err(|e| WebError::internal_server_error(format!("Invalid job ID: {}", e)))?,
                 status,
                 job_type: row.job_type,
-                created_at: parse_sqlite_datetime(row.created_at)?.unwrap_or_else(chrono::Utc::now),
+                created_at: parse_sqlite_datetime(row.created_at)?.ok_or_else(|| {
+                    WebError::internal_server_error(format!(
+                        "Job {} has NULL created_at",
+                        row.id.as_deref().unwrap_or("<null>")
+                    ))
+                })?,
                 started_at: parse_sqlite_datetime(row.started_at)?,
                 completed_at: parse_sqlite_datetime(row.completed_at)?,
                 progress: row.progress as u8,
@@ -348,12 +354,18 @@ impl Storage for SqliteStorage {
             };
 
             let job = Job {
-                id: Uuid::parse_str(row.id.as_deref().unwrap_or_default()).map_err(|e| {
-                    WebError::internal_server_error(format!("Invalid job ID: {}", e))
-                })?,
+                id: Uuid::parse_str(row.id.as_deref().ok_or_else(|| {
+                    WebError::internal_server_error("Job row has NULL id".to_string())
+                })?)
+                .map_err(|e| WebError::internal_server_error(format!("Invalid job ID: {}", e)))?,
                 status,
                 job_type: row.job_type,
-                created_at: parse_sqlite_datetime(row.created_at)?.unwrap_or_else(chrono::Utc::now),
+                created_at: parse_sqlite_datetime(row.created_at)?.ok_or_else(|| {
+                    WebError::internal_server_error(format!(
+                        "Job {} has NULL created_at",
+                        row.id.as_deref().unwrap_or("<null>")
+                    ))
+                })?,
                 started_at: parse_sqlite_datetime(row.started_at)?,
                 completed_at: parse_sqlite_datetime(row.completed_at)?,
                 progress: row.progress as u8,
