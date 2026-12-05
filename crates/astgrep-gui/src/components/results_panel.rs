@@ -185,8 +185,8 @@ impl ResultsPanel {
         let frame = egui::Frame::none()
             .fill(bg_color)
             .stroke(egui::Stroke::new(1.0, border_color))
-            .inner_margin(egui::Margin::same(12.0))
-            .rounding(egui::Rounding::same(4.0));
+            .inner_margin(egui::Margin::same(12))
+            .rounding(egui::Rounding::same(4));
 
         frame.show(ui, |ui| {
             ui.set_width(ui.available_width());
