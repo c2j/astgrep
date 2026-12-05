@@ -2243,7 +2243,10 @@ impl MatchCtx {
                     if let Some(bound_value) = self.bindings.get(name) {
                         let mut texts: Vec<String> = Vec::new();
                         Self::collect_node_texts(target, &mut texts);
-                        let match_count = texts.iter().filter(|t| t.as_str() == bound_value.as_str()).count();
+                        let match_count = texts
+                            .iter()
+                            .filter(|t| t.as_str() == bound_value.as_str())
+                            .count();
                         if match_count < expected_count {
                             return false;
                         }

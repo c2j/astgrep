@@ -523,11 +523,18 @@ mod tests {
         let if_node = (0..block.child_count())
             .find_map(|i| {
                 let c = block.child(i).unwrap();
-                if c.get_attribute("expression").as_deref() == Some("if_statement") { Some(c) } else { None }
+                if c.get_attribute("expression").as_deref() == Some("if_statement") {
+                    Some(c)
+                } else {
+                    None
+                }
             })
             .expect("should have if_statement node");
-        assert!(if_node.child_count() >= 2,
-            "IF should have condition + body, got {}", if_node.child_count());
+        assert!(
+            if_node.child_count() >= 2,
+            "IF should have condition + body, got {}",
+            if_node.child_count()
+        );
     }
 
     #[test]
@@ -541,10 +548,17 @@ mod tests {
         let for_node = (0..block.child_count())
             .find_map(|i| {
                 let c = block.child(i).unwrap();
-                if c.get_attribute("expression").as_deref() == Some("for_statement") { Some(c) } else { None }
+                if c.get_attribute("expression").as_deref() == Some("for_statement") {
+                    Some(c)
+                } else {
+                    None
+                }
             })
             .expect("should have for_statement node");
-        assert!(for_node.child_count() >= 1,
-            "FOR should have body children, got {}", for_node.child_count());
+        assert!(
+            for_node.child_count() >= 1,
+            "FOR should have body children, got {}",
+            for_node.child_count()
+        );
     }
 }

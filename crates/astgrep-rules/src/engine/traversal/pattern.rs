@@ -79,7 +79,8 @@ impl RuleExecutionEngine {
             Some(re) => re.clone(),
             None => match regex::Regex::new(regex_str) {
                 Ok(re) => {
-                    self.compiled_regexes.insert(regex_str.to_string(), re.clone());
+                    self.compiled_regexes
+                        .insert(regex_str.to_string(), re.clone());
                     re
                 }
                 Err(_) => {
@@ -107,10 +108,8 @@ impl RuleExecutionEngine {
         end: usize,
         findings: &mut Vec<Finding>,
     ) {
-        let (start_line, start_col) =
-            self.byte_to_line_col(&context.source_code, start);
-        let (end_line, end_col) =
-            self.byte_to_line_col(&context.source_code, end);
+        let (start_line, start_col) = self.byte_to_line_col(&context.source_code, start);
+        let (end_line, end_col) = self.byte_to_line_col(&context.source_code, end);
         let location = Location::new(
             std::path::PathBuf::from(&context.file_path),
             start_line,
@@ -118,8 +117,7 @@ impl RuleExecutionEngine {
             end_line,
             end_col,
         );
-        let matched_text =
-            &context.source_code[start..end.min(context.source_code.len())];
+        let matched_text = &context.source_code[start..end.min(context.source_code.len())];
         let finding = Finding::new(
             rule.id.clone(),
             if !rule.description.is_empty() {
@@ -167,7 +165,8 @@ impl RuleExecutionEngine {
             Ok(r) => r,
             Err(e) => {
                 return Err(astgrep_core::AnalysisError::pattern_match_error(format!(
-                    "Invalid regex: {}", e,
+                    "Invalid regex: {}",
+                    e,
                 )));
             }
         };
@@ -189,7 +188,14 @@ impl RuleExecutionEngine {
                 }
                 let span = &context.source_code[pm.start()..pm.end()];
                 if let Ok(Some(_m)) = fre.find(span) {
-                    self.push_regex_finding(regex_str, rule, context, pm.start(), pm.end(), findings);
+                    self.push_regex_finding(
+                        regex_str,
+                        rule,
+                        context,
+                        pm.start(),
+                        pm.end(),
+                        findings,
+                    );
                 }
                 match_count += 1;
             }
@@ -303,8 +309,7 @@ impl RuleExecutionEngine {
             if !seen.insert((start_byte, end_byte)) {
                 continue;
             }
-            let (start_line, start_col) =
-                self.byte_to_line_col(&context.source_code, start_byte);
+            let (start_line, start_col) = self.byte_to_line_col(&context.source_code, start_byte);
             let (end_line, end_col) = self.byte_to_line_col(&context.source_code, end_byte);
 
             let location = Location::new(
@@ -887,8 +892,7 @@ impl RuleExecutionEngine {
             if !seen.insert((start_byte, end_byte)) {
                 continue;
             }
-            let (start_line, start_col) =
-                self.byte_to_line_col(&context.source_code, start_byte);
+            let (start_line, start_col) = self.byte_to_line_col(&context.source_code, start_byte);
             let (end_line, end_col) = self.byte_to_line_col(&context.source_code, end_byte);
             let location = astgrep_core::Location::new(
                 std::path::PathBuf::from(&context.file_path),
@@ -1189,8 +1193,7 @@ impl RuleExecutionEngine {
                 }
                 let (start_line, start_col) =
                     self.byte_to_line_col(&context.source_code, start_byte);
-                let (end_line, end_col) =
-                    self.byte_to_line_col(&context.source_code, end_byte);
+                let (end_line, end_col) = self.byte_to_line_col(&context.source_code, end_byte);
                 let location = astgrep_core::Location::new(
                     std::path::PathBuf::from(&context.file_path),
                     start_line,
@@ -1246,8 +1249,7 @@ impl RuleExecutionEngine {
             if !seen.insert((start_byte, end_byte)) {
                 continue;
             }
-            let (start_line, start_col) =
-                self.byte_to_line_col(&context.source_code, start_byte);
+            let (start_line, start_col) = self.byte_to_line_col(&context.source_code, start_byte);
             let (end_line, end_col) = self.byte_to_line_col(&context.source_code, end_byte);
             let location = astgrep_core::Location::new(
                 std::path::PathBuf::from(&context.file_path),

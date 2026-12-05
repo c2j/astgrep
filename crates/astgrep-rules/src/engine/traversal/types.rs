@@ -138,7 +138,8 @@ impl RuleExecutionEngine {
             Some(re) => re.clone(),
             None => match Regex::new(&final_regex) {
                 Ok(re) => {
-                    self.compiled_regexes.insert(final_regex.clone(), re.clone());
+                    self.compiled_regexes
+                        .insert(final_regex.clone(), re.clone());
                     re
                 }
                 Err(_) => {
