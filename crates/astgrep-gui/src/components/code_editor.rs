@@ -231,7 +231,7 @@ impl CodeEditor {
                 }
 
                 let text_rect = output.response.rect;
-                let text_draw_pos = output.text_draw_pos; // 精确对齐用
+                let text_draw_pos = output.galley_pos; // 精确对齐用
 
                 // 行号区域：与文本同高并靠左
                 let line_number_rect = egui::Rect::from_min_size(
@@ -366,15 +366,16 @@ impl CodeEditor {
                 // 使用明显的黄色高亮
                 ui.painter().rect_filled(
                     highlight_rect,
-                    egui::Rounding::same(3.0),
+                    egui::Rounding::same(3),
                     egui::Color32::from_rgba_unmultiplied(255, 255, 0, 100), // 黄色背景
                 );
 
                 // 绘制橙色边框
                 ui.painter().rect_stroke(
                     highlight_rect,
-                    egui::Rounding::same(3.0),
-                    egui::Stroke::new(2.0, egui::Color32::from_rgb(255, 165, 0)), // 橙色边框
+                    egui::Rounding::same(3),
+                    egui::Stroke::new(2.0, egui::Color32::from_rgb(255, 165, 0)), // 橙色边框,
+                    egui::StrokeKind::Inside,
                 );
 
                 println!(
@@ -442,15 +443,16 @@ impl CodeEditor {
                 // 绘制高亮背景，使用更明显的颜色
                 ui.painter().rect_filled(
                     highlight_rect,
-                    egui::Rounding::same(2.0),
+                    egui::Rounding::same(2),
                     egui::Color32::from_rgba_unmultiplied(255, 255, 0, 120), // 增加透明度到120
                 );
 
                 // 绘制边框使其更明显
                 ui.painter().rect_stroke(
                     highlight_rect,
-                    egui::Rounding::same(2.0),
-                    egui::Stroke::new(2.0, egui::Color32::from_rgb(255, 150, 0)), // 增加边框宽度
+                    egui::Rounding::same(2),
+                    egui::Stroke::new(2.0, egui::Color32::from_rgb(255, 150, 0)), // 增加边框宽度,
+                    egui::StrokeKind::Inside,
                 );
 
                 println!(
@@ -501,7 +503,7 @@ impl CodeEditor {
                 // 绘制高亮背景
                 ui.painter().rect_filled(
                     highlight_rect,
-                    egui::Rounding::same(2.0),
+                    egui::Rounding::same(2),
                     highlight.color.gamma_multiply(0.3),
                 );
 
@@ -624,15 +626,16 @@ impl CodeEditor {
                             // 绘制高亮背景
                             ui.painter().rect_filled(
                                 clipped_rect,
-                                egui::Rounding::same(2.0),
+                                egui::Rounding::same(2),
                                 highlight.color.gamma_multiply(0.4),
                             );
 
                             // 绘制边框
                             ui.painter().rect_stroke(
                                 clipped_rect,
-                                egui::Rounding::same(2.0),
+                                egui::Rounding::same(2),
                                 egui::Stroke::new(1.5, highlight.color),
+                                egui::StrokeKind::Inside,
                             );
 
                             println!("✅ Drew highlight rect: {:?}", clipped_rect);
@@ -701,15 +704,16 @@ impl CodeEditor {
                 // Draw the highlight background
                 ui.painter().rect_filled(
                     rect,
-                    egui::Rounding::same(2.0),
+                    egui::Rounding::same(2),
                     highlight.color.gamma_multiply(0.3),
                 );
 
                 // Draw a border for better visibility
                 ui.painter().rect_stroke(
                     rect,
-                    egui::Rounding::same(2.0),
+                    egui::Rounding::same(2),
                     egui::Stroke::new(1.0, highlight.color),
+                    egui::StrokeKind::Inside,
                 );
             }
         }
@@ -799,15 +803,16 @@ impl CodeEditor {
                     // 绘制高亮背景
                     ui.painter().rect_filled(
                         highlight_rect,
-                        egui::Rounding::same(2.0),
+                        egui::Rounding::same(2),
                         highlight.color.gamma_multiply(0.3),
                     );
 
                     // 绘制边框
                     ui.painter().rect_stroke(
                         highlight_rect,
-                        egui::Rounding::same(2.0),
+                        egui::Rounding::same(2),
                         egui::Stroke::new(1.0, highlight.color),
+                        egui::StrokeKind::Inside,
                     );
                 }
             }

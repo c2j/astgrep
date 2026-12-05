@@ -36,7 +36,7 @@ fn main() -> Result<()> {
             // Configure egui style
             configure_style(&cc.egui_ctx);
 
-            Box::new(CrGuiApp::new(cc))
+            Ok(Box::new(CrGuiApp::new(cc)) as Box<dyn eframe::App>)
         }),
     )
     .map_err(|e| anyhow::anyhow!("Failed to run GUI application: {}", e))
@@ -63,9 +63,10 @@ fn configure_style(ctx: &egui::Context) {
 
         for (path, name) in &font_paths {
             if let Ok(font_data) = std::fs::read(path) {
-                fonts
-                    .font_data
-                    .insert(name.to_string(), egui::FontData::from_owned(font_data));
+                fonts.font_data.insert(
+                    name.to_string(),
+                    std::sync::Arc::new(egui::FontData::from_owned(font_data)),
+                );
 
                 // Insert at the beginning of the proportional font list
                 fonts
@@ -92,7 +93,7 @@ fn configure_style(ctx: &egui::Context) {
         if let Ok(font_data) = std::fs::read("C:\\Windows\\Fonts\\msyh.ttc") {
             fonts.font_data.insert(
                 "Microsoft YaHei".to_owned(),
-                egui::FontData::from_owned(font_data),
+                std::sync::Arc::new(egui::FontData::from_owned(font_data)),
             );
 
             fonts
@@ -122,7 +123,7 @@ fn configure_style(ctx: &egui::Context) {
             if let Ok(font_data) = std::fs::read(path) {
                 fonts.font_data.insert(
                     "Noto Sans CJK".to_owned(),
-                    egui::FontData::from_owned(font_data),
+                    std::sync::Arc::new(egui::FontData::from_owned(font_data)),
                 );
 
                 fonts
@@ -146,7 +147,7 @@ fn configure_style(ctx: &egui::Context) {
     // Configure spacing and sizing
     style.spacing.item_spacing = egui::vec2(8.0, 6.0);
     style.spacing.button_padding = egui::vec2(10.0, 5.0);
-    style.spacing.menu_margin = egui::style::Margin::same(6.0);
+    style.spacing.menu_margin = egui::Margin::same(6);
 
     ctx.set_style(style);
 }
