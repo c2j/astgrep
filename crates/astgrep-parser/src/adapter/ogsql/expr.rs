@@ -567,7 +567,11 @@ mod tests {
         let where_child = (0..select.child_count())
             .find_map(|i| {
                 let c = select.child(i).unwrap();
-                if c.node_type() == "binary_expression" { Some(c) } else { None }
+                if c.node_type() == "binary_expression" {
+                    Some(c)
+                } else {
+                    None
+                }
             })
             .expect("should have binary_expression child");
         assert_eq!(where_child.node_type(), "binary_expression");

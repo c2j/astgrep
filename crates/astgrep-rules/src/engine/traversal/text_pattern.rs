@@ -29,10 +29,7 @@ impl TextPattern {
         rule_id: String,
         pattern_index: usize,
     ) -> Option<Self> {
-        if pattern_str.contains('@')
-            || pattern_str.contains('{')
-            || pattern_str.contains('=')
-        {
+        if pattern_str.contains('@') || pattern_str.contains('{') || pattern_str.contains('=') {
             return None;
         }
 
@@ -143,9 +140,21 @@ mod tests {
     #[test]
     fn test_literal_matcher_basic() {
         let patterns = vec![
-            TextPattern::Literal { text: "SELECT".into(), rule_id: "r1".into(), pattern_index: 0 },
-            TextPattern::Literal { text: "DELETE".into(), rule_id: "r2".into(), pattern_index: 0 },
-            TextPattern::Literal { text: "UPDATE".into(), rule_id: "r3".into(), pattern_index: 0 },
+            TextPattern::Literal {
+                text: "SELECT".into(),
+                rule_id: "r1".into(),
+                pattern_index: 0,
+            },
+            TextPattern::Literal {
+                text: "DELETE".into(),
+                rule_id: "r2".into(),
+                pattern_index: 0,
+            },
+            TextPattern::Literal {
+                text: "UPDATE".into(),
+                rule_id: "r3".into(),
+                pattern_index: 0,
+            },
         ];
         let matcher = LiteralPatternMatcher::build(&patterns).unwrap();
         let source = "SELECT * FROM t; DELETE FROM t;";
@@ -160,17 +169,27 @@ mod tests {
     fn test_literal_matcher_empty_returns_none() {
         let patterns: Vec<TextPattern> = vec![];
         assert!(LiteralPatternMatcher::build(&patterns).is_none());
-        let regex_only = vec![
-            TextPattern::Regex { regex_str: "\\d+".into(), rule_id: "r1".into(), pattern_index: 0 },
-        ];
+        let regex_only = vec![TextPattern::Regex {
+            regex_str: "\\d+".into(),
+            rule_id: "r1".into(),
+            pattern_index: 0,
+        }];
         assert!(LiteralPatternMatcher::build(&regex_only).is_none());
     }
 
     #[test]
     fn test_literal_matcher_sql_boundary() {
         let patterns = vec![
-            TextPattern::Literal { text: "SELECT".into(), rule_id: "r1".into(), pattern_index: 0 },
-            TextPattern::Literal { text: "INSERT".into(), rule_id: "r2".into(), pattern_index: 0 },
+            TextPattern::Literal {
+                text: "SELECT".into(),
+                rule_id: "r1".into(),
+                pattern_index: 0,
+            },
+            TextPattern::Literal {
+                text: "INSERT".into(),
+                rule_id: "r2".into(),
+                pattern_index: 0,
+            },
         ];
         let matcher = LiteralPatternMatcher::build(&patterns).unwrap();
         let source = "SELECT 1; INSERT INTO t VALUES (1);";

@@ -80,8 +80,7 @@ pub fn convert_select(
 
     if let Some(ref having) = select.having {
         node = node.add_child(
-            AstBuilder::sql_expression("HAVING_CLAUSE")
-                .add_child(expr::convert_expr(having)),
+            AstBuilder::sql_expression("HAVING_CLAUSE").add_child(expr::convert_expr(having)),
         );
         node = node.with_metadata("has_having".into(), "true".into());
     }
@@ -89,8 +88,8 @@ pub fn convert_select(
     if !select.order_by.is_empty() {
         let mut order_node = AstBuilder::sql_expression("ORDER_BY");
         for item in &select.order_by {
-            let mut sort = AstBuilder::sql_expression("SORT_ITEM")
-                .add_child(expr::convert_expr(&item.expr));
+            let mut sort =
+                AstBuilder::sql_expression("SORT_ITEM").add_child(expr::convert_expr(&item.expr));
             if let Some(asc) = item.asc {
                 sort = sort.with_metadata("asc".into(), asc.to_string());
             }
@@ -528,7 +527,12 @@ fn convert_table_ref_node(table_ref: &ogsql_parser::TableRef) -> UniversalNode {
             }
             node
         }
-        TableRef::Join { left, right, join_type, .. } => {
+        TableRef::Join {
+            left,
+            right,
+            join_type,
+            ..
+        } => {
             let jt = match join_type {
                 ogsql_parser::ast::JoinType::Inner => "INNER",
                 ogsql_parser::ast::JoinType::Left => "LEFT",
@@ -549,10 +553,8 @@ fn convert_table_ref_node(table_ref: &ogsql_parser::TableRef) -> UniversalNode {
             }
             node
         }
-        _ => {
-            AstBuilder::sql_expression("TABLE_REF")
-                .with_metadata("kind".into(), format!("{:?}", table_ref))
-        }
+        _ => AstBuilder::sql_expression("TABLE_REF")
+            .with_metadata("kind".into(), format!("{:?}", table_ref)),
     }
 }
 
