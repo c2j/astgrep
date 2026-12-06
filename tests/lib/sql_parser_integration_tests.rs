@@ -413,16 +413,22 @@ rules:
 
     // Combined: all rules via analyze()
     let mut engine_combined = RuleEngine::new();
-    let rule_count = engine_combined.load_rules_from_yaml(rules_yaml)
+    let rule_count = engine_combined
+        .load_rules_from_yaml(rules_yaml)
         .expect("load rules");
     assert_eq!(rule_count, 6);
-    let combined_findings = engine_combined.analyze(ast.as_ref(), &ctx)
+    let combined_findings = engine_combined
+        .analyze(ast.as_ref(), &ctx)
         .expect("combined analyze");
 
     // Individual: each rule separately
     let rule_ids = [
-        "detect-select", "detect-update", "detect-delete",
-        "detect-create", "detect-varchar2", "detect-for-update",
+        "detect-select",
+        "detect-update",
+        "detect-delete",
+        "detect-create",
+        "detect-varchar2",
+        "detect-for-update",
     ];
 
     let mut total_individual = 0usize;
@@ -432,7 +438,8 @@ rules:
     for rid in &rule_ids {
         let mut engine_ind = RuleEngine::new();
         engine_ind.load_rules_from_yaml(rules_yaml).unwrap();
-        let result = engine_ind.execute_rule(rid, ast.as_ref(), &ctx)
+        let result = engine_ind
+            .execute_rule(rid, ast.as_ref(), &ctx)
             .expect("execute_rule")
             .expect("rule should exist");
         let count = result.finding_count();
@@ -442,7 +449,8 @@ rules:
 
     // Compare per-rule counts
     for rid in &rule_ids {
-        let combined_count = combined_findings.iter()
+        let combined_count = combined_findings
+            .iter()
             .filter(|f| f.rule_id == *rid)
             .count();
         let expected = per_rule_individual[*rid];
@@ -506,15 +514,31 @@ rules:
     engine.load_rules_from_yaml(rules_yaml).unwrap();
     let findings = engine.analyze(ast.as_ref(), &ctx).unwrap();
 
-    let broad_count = findings.iter().filter(|f| f.rule_id == "broad-select").count();
-    let narrow_count = findings.iter().filter(|f| f.rule_id == "narrow-for-update").count();
+    let broad_count = findings
+        .iter()
+        .filter(|f| f.rule_id == "broad-select")
+        .count();
+    let narrow_count = findings
+        .iter()
+        .filter(|f| f.rule_id == "narrow-for-update")
+        .count();
 
     assert_eq!(broad_count, 1, "Broad SELECT rule should match once");
     assert_eq!(narrow_count, 1, "Narrow FOR UPDATE rule should match once");
 
     // Both rules must have reported findings on the same source line
-    let broad_loc = &findings.iter().find(|f| f.rule_id == "broad-select").unwrap().location;
-    let narrow_loc = &findings.iter().find(|f| f.rule_id == "narrow-for-update").unwrap().location;
-    assert_eq!(broad_loc.start_line, narrow_loc.start_line,
-        "Overlapping rules should both report findings on the same line");
+    let broad_loc = &findings
+        .iter()
+        .find(|f| f.rule_id == "broad-select")
+        .unwrap()
+        .location;
+    let narrow_loc = &findings
+        .iter()
+        .find(|f| f.rule_id == "narrow-for-update")
+        .unwrap()
+        .location;
+    assert_eq!(
+        broad_loc.start_line, narrow_loc.start_line,
+        "Overlapping rules should both report findings on the same line"
+    );
 }

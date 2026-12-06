@@ -2,8 +2,8 @@
 //!
 //! This module provides core rule execution logic for the rule execution engine.
 
-use crate::engine::traversal::RuleExecutionEngine;
 use crate::engine::traversal::text_pattern::TextPattern;
+use crate::engine::traversal::RuleExecutionEngine;
 use crate::types::*;
 use astgrep_core::AstNode;
 use std::time::Instant;
@@ -86,36 +86,33 @@ impl RuleExecutionEngine {
             v
         };
 
-        let literal_matches: Option<
-            std::collections::HashMap<String, Vec<(usize, usize, usize)>>,
-        > = if let Some((ref matcher, _)) = self.classified_patterns {
-            let seg_by_stmt = if matches!(context.language, astgrep_core::Language::Sql) {
-                rules
-                    .iter()
-                    .any(|r| self.effective_sql_stmt_boundary(r, context))
+        let literal_matches: Option<std::collections::HashMap<String, Vec<(usize, usize, usize)>>> =
+            if let Some((ref matcher, _)) = self.classified_patterns {
+                let seg_by_stmt = if matches!(context.language, astgrep_core::Language::Sql) {
+                    rules
+                        .iter()
+                        .any(|r| self.effective_sql_stmt_boundary(r, context))
+                } else {
+                    false
+                };
+                let raw_matches: Vec<(String, usize, usize, usize)> = if seg_by_stmt {
+                    self.scan_source_segmented(matcher, &context.source_code)
+                } else {
+                    matcher
+                        .scan(&context.source_code)
+                        .into_iter()
+                        .map(|(rid, pi, s, e)| (rid.to_string(), pi, s, e))
+                        .collect()
+                };
+                let mut map: std::collections::HashMap<String, Vec<(usize, usize, usize)>> =
+                    std::collections::HashMap::new();
+                for (rid, pi, start, end) in raw_matches {
+                    map.entry(rid).or_default().push((pi, start, end));
+                }
+                Some(map)
             } else {
-                false
+                None
             };
-            let raw_matches: Vec<(String, usize, usize, usize)> = if seg_by_stmt {
-                self.scan_source_segmented(matcher, &context.source_code)
-            } else {
-                matcher
-                    .scan(&context.source_code)
-                    .into_iter()
-                    .map(|(rid, pi, s, e)| (rid.to_string(), pi, s, e))
-                    .collect()
-            };
-            let mut map: std::collections::HashMap<String, Vec<(usize, usize, usize)>> =
-                std::collections::HashMap::new();
-            for (rid, pi, start, end) in raw_matches {
-                map.entry(rid)
-                    .or_default()
-                    .push((pi, start, end));
-            }
-            Some(map)
-        } else {
-            None
-        };
 
         let applicable: Vec<&Rule> = rules
             .iter()
@@ -131,15 +128,15 @@ impl RuleExecutionEngine {
                             || !p.conditions.is_empty()
                     });
 
-                    let mut findings =
-                        self.create_findings_from_literal_matches(rule_matches, rule, context, &line_starts);
+                    let mut findings = self.create_findings_from_literal_matches(
+                        rule_matches,
+                        rule,
+                        context,
+                        &line_starts,
+                    );
 
                     if !has_non_literal {
-                        results.push(RuleResult::success(
-                            rule.id.clone(),
-                            findings,
-                            0,
-                        ));
+                        results.push(RuleResult::success(rule.id.clone(), findings, 0));
                         true
                     } else {
                         // Mixed patterns: fall through to individual execution
@@ -195,10 +192,8 @@ impl RuleExecutionEngine {
             if !seen.insert((*start_byte, *end_byte)) {
                 continue;
             }
-            let (start_line, start_col) =
-                Self::fast_byte_to_line_col(line_starts, *start_byte);
-            let (end_line, end_col) =
-                Self::fast_byte_to_line_col(line_starts, *end_byte);
+            let (start_line, start_col) = Self::fast_byte_to_line_col(line_starts, *start_byte);
+            let (end_line, end_col) = Self::fast_byte_to_line_col(line_starts, *end_byte);
             let location = astgrep_core::Location::new(
                 std::path::PathBuf::from(&context.file_path),
                 start_line,
@@ -591,7 +586,8 @@ mod tests {
         let context = create_test_context(source);
         let mut engine_combined = RuleExecutionEngine::new().set_parallel_execution(false);
         let combined_results = engine_combined.execute_rules(&rules, &ast, &context);
-        let mut per_rule_counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+        let mut per_rule_counts: std::collections::HashMap<String, usize> =
+            std::collections::HashMap::new();
         for rule in &rules {
             let mut engine_single = RuleExecutionEngine::new();
             let result = engine_single.execute_rule(rule, &ast, &context);
@@ -614,8 +610,14 @@ mod tests {
         let context = create_test_context(source);
         let mut engine = RuleExecutionEngine::new().set_parallel_execution(false);
         let combined = engine.execute_rules(&rules, &ast, &context);
-        let combined_broad = combined.iter().find(|r| r.rule_id == "broad-select").unwrap();
-        let combined_specific = combined.iter().find(|r| r.rule_id == "specific-for-update").unwrap();
+        let combined_broad = combined
+            .iter()
+            .find(|r| r.rule_id == "broad-select")
+            .unwrap();
+        let combined_specific = combined
+            .iter()
+            .find(|r| r.rule_id == "specific-for-update")
+            .unwrap();
         assert_eq!(combined_broad.finding_count(), 1);
         assert_eq!(combined_specific.finding_count(), 1);
     }
@@ -632,7 +634,11 @@ mod tests {
         let context = create_test_context(source);
         let mut engine = RuleExecutionEngine::new().set_parallel_execution(false);
         let combined = engine.execute_rules(&rules, &ast, &context);
-        for (rid, exp) in &[("detect-create", 1usize), ("detect-drop", 1), ("detect-alter", 1)] {
+        for (rid, exp) in &[
+            ("detect-create", 1usize),
+            ("detect-drop", 1),
+            ("detect-alter", 1),
+        ] {
             let cr = combined.iter().find(|r| r.rule_id == *rid).unwrap();
             assert_eq!(cr.finding_count(), *exp);
         }
@@ -683,11 +689,7 @@ mod tests {
         .add_pattern(Pattern::regex(r"FROM\s+\w+".to_string()));
 
         let ast = MockAstNode::new("program").with_text(source);
-        let context = RuleContext::new(
-            "test.sql".to_string(),
-            Language::Sql,
-            source.to_string(),
-        );
+        let context = RuleContext::new("test.sql".to_string(), Language::Sql, source.to_string());
 
         let mut engine = RuleExecutionEngine::new().set_parallel_execution(false);
         let results = engine.execute_rules(&[rule], &ast, &context);
