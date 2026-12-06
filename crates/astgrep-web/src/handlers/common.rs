@@ -3,20 +3,13 @@
 //! This module provides reusable patterns and utilities to reduce code duplication
 //! across different HTTP handlers.
 
-use axum::{
-    extract::{Query, State},
-    http::HeaderMap,
-    response::Json,
-};
-use serde::{Deserialize, Serialize};
-use std::sync::Arc;
+use serde::Deserialize;
 use tracing::{error, info, warn};
 use uuid::Uuid;
 
 use crate::{
-    api::PaginatedResponse,
     models::{AnalysisResponse, AnalysisResults, JobStatus},
-    WebConfig, WebError, WebResult,
+    WebError, WebResult,
 };
 
 /// Common pagination parameters
@@ -44,6 +37,12 @@ impl PaginationQuery {
 pub struct AnalysisResponseBuilder {
     job_id: Uuid,
     status: JobStatus,
+}
+
+impl Default for AnalysisResponseBuilder {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl AnalysisResponseBuilder {
@@ -190,7 +189,7 @@ impl ErrorHandler {
 #[macro_export]
 macro_rules! handler_with_logging {
     ($operation:expr, $details:expr, $body:block) => {{
-        use crate::handlers::common::{HandlerLogger, AnalysisResponseBuilder};
+        use $crate::handlers::common::{HandlerLogger, AnalysisResponseBuilder};
 
         let start_time = std::time::Instant::now();
         HandlerLogger::log_request_start($operation, $details);
@@ -223,7 +222,7 @@ pub fn paginate_results<T>(
     let paginated_items = items.into_iter().skip(offset).take(limit).collect();
 
     let page = (offset / limit) + 1;
-    let total_pages = (total + limit - 1) / limit; // Ceiling division
+    let total_pages = total.div_ceil(limit); // Ceiling division
 
     let pagination = crate::api::PaginationMeta {
         page: page as u32,

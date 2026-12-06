@@ -826,8 +826,7 @@ mod tests {
     #[test]
     fn test_script_classifier_creation() {
         let classifier = ScriptClassifier::new();
-        // Should not panic
-        assert!(true);
+        let _ = classifier; // smoke test: construction must not panic
     }
 
     #[test]
@@ -913,8 +912,7 @@ mod tests {
     #[test]
     fn test_script_classifier_default() {
         let classifier: ScriptClassifier = Default::default();
-        // Should not panic
-        assert!(true);
+        let _ = classifier; // smoke test: construction must not panic
     }
 
     #[test]
@@ -930,8 +928,7 @@ mod tests {
             enable_fallback: false,
         };
         let classifier = ScriptClassifier::with_config(config);
-        // Should not panic
-        assert!(true);
+        let _ = classifier; // smoke test: construction must not panic
     }
 
     #[test]

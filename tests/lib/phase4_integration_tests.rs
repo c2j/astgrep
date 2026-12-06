@@ -9,7 +9,7 @@ use astgrep_rules::marketplace::{MarketplaceRule, RuleMarketplace};
 
 #[test]
 fn test_phase4_constant_propagation_integration() {
-    let mut propagator = ConstantPropagator::new();
+    let _propagator = ConstantPropagator::new();
 
     // Test constant value creation
     let str_val = ConstantValue::String("test".to_string());
@@ -25,7 +25,7 @@ fn test_phase4_constant_propagation_integration() {
 
 #[test]
 fn test_phase4_constant_analysis_integration() {
-    let mut analyzer = ConstantAnalyzer::new();
+    let _analyzer = ConstantAnalyzer::new();
 
     // Test constant analysis
     let info = ConstantInfo {
@@ -138,8 +138,8 @@ fn test_phase4_end_to_end_workflow() {
 
 #[test]
 fn test_phase4_constant_propagation_with_analysis() {
-    let mut propagator = ConstantPropagator::new();
-    let mut analyzer = ConstantAnalyzer::new();
+    let _propagator = ConstantPropagator::new();
+    let _analyzer = ConstantAnalyzer::new();
 
     // Simulate constant propagation
     let const_val = ConstantValue::String("api_key_secret".to_string());
@@ -201,7 +201,7 @@ fn test_phase4_all_features_together() {
     marketplace.add_rule(rule);
 
     // 2. Create constant analyzer
-    let mut analyzer = ConstantAnalyzer::new();
+    let _analyzer = ConstantAnalyzer::new();
     let sensitive_const = ConstantInfo {
         value: ConstantValue::String("secret_token".to_string()),
         is_mutable: false,

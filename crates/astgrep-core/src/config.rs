@@ -187,7 +187,7 @@ mod tests {
         let config = AstGrepConfig::default();
         assert_eq!(config.default_timeout, std::time::Duration::from_secs(300));
         assert_eq!(config.max_concurrent_operations, 4);
-        assert_eq!(config.debug_logging, false);
+        assert!(!config.debug_logging);
         assert_eq!(config.default_output_format, "json");
         assert!(config.custom_settings.is_empty());
     }

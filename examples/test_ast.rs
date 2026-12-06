@@ -53,7 +53,7 @@ fn print_node(node: &dyn astgrep_core::AstNode, depth: usize) {
     }
     for i in 0..node.child_count() {
         if let Some(child) = node.child(i) {
-            print_node(&*child, depth + 1);
+            print_node(child, depth + 1);
         }
     }
 }

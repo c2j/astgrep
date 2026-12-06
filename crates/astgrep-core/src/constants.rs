@@ -294,12 +294,12 @@ mod tests {
     #[test]
     fn test_constants_are_reasonable() {
         // Test that constants have reasonable values
-        assert!(defaults::server::MAX_UPLOAD_SIZE > 0);
-        assert!(defaults::parser::DEFAULT_TIMEOUT_MS > 0);
-        assert!(defaults::analysis::CONFIDENCE_THRESHOLD >= 0.0);
-        assert!(defaults::analysis::CONFIDENCE_THRESHOLD <= 1.0);
-        assert!(defaults::analysis::SIMILARITY_THRESHOLD >= 0.0);
-        assert!(defaults::analysis::SIMILARITY_THRESHOLD <= 1.0);
+        assert!(std::hint::black_box(defaults::server::MAX_UPLOAD_SIZE) > 0);
+        assert!(std::hint::black_box(defaults::parser::DEFAULT_TIMEOUT_MS) > 0);
+        assert!(std::hint::black_box(defaults::analysis::CONFIDENCE_THRESHOLD) >= 0.0);
+        assert!(std::hint::black_box(defaults::analysis::CONFIDENCE_THRESHOLD) <= 1.0);
+        assert!(std::hint::black_box(defaults::analysis::SIMILARITY_THRESHOLD) >= 0.0);
+        assert!(std::hint::black_box(defaults::analysis::SIMILARITY_THRESHOLD) <= 1.0);
     }
 
     #[test]
@@ -314,9 +314,21 @@ mod tests {
     #[test]
     fn test_file_size_constants() {
         // Ensure file size constants are in ascending order where appropriate
-        assert!(defaults::parser::BASH_MAX_FILE_SIZE < defaults::parser::SQL_MAX_FILE_SIZE);
-        assert!(defaults::parser::SQL_MAX_FILE_SIZE < defaults::parser::DEFAULT_MAX_FILE_SIZE);
-        assert!(defaults::parser::DEFAULT_MAX_FILE_SIZE < defaults::parser::PYTHON_MAX_FILE_SIZE);
-        assert!(defaults::parser::PYTHON_MAX_FILE_SIZE < defaults::parser::JAVA_MAX_FILE_SIZE);
+        assert!(
+            std::hint::black_box(defaults::parser::BASH_MAX_FILE_SIZE)
+                < defaults::parser::SQL_MAX_FILE_SIZE
+        );
+        assert!(
+            std::hint::black_box(defaults::parser::SQL_MAX_FILE_SIZE)
+                < defaults::parser::DEFAULT_MAX_FILE_SIZE
+        );
+        assert!(
+            std::hint::black_box(defaults::parser::DEFAULT_MAX_FILE_SIZE)
+                < defaults::parser::PYTHON_MAX_FILE_SIZE
+        );
+        assert!(
+            std::hint::black_box(defaults::parser::PYTHON_MAX_FILE_SIZE)
+                < defaults::parser::JAVA_MAX_FILE_SIZE
+        );
     }
 }

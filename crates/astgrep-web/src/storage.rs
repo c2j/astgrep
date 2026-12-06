@@ -87,8 +87,8 @@ impl Storage for MemoryStorage {
 
     async fn update_job(&self, job: &Job) -> WebResult<()> {
         let mut jobs = self.jobs.write().await;
-        if jobs.contains_key(&job.id) {
-            jobs.insert(job.id, job.clone());
+        if let std::collections::hash_map::Entry::Occupied(mut e) = jobs.entry(job.id) {
+            e.insert(job.clone());
             Ok(())
         } else {
             Err(WebError::not_found(format!("Job not found: {}", job.id)))
@@ -111,7 +111,7 @@ impl Storage for MemoryStorage {
         }
 
         // Sort by creation time (newest first)
-        filtered_jobs.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+        filtered_jobs.sort_by_key(|j| std::cmp::Reverse(j.created_at));
 
         // Apply pagination
         let offset = filter.offset.unwrap_or(0);

@@ -4,7 +4,6 @@
 //! and can handle various load scenarios.
 
 use astgrep_ast::{NodeType, UniversalNode};
-use astgrep_core::{constants::defaults, Language};
 use astgrep_matcher::AdvancedSemgrepMatcher;
 use astgrep_parser::LanguageParserRegistry;
 use std::collections::HashMap;

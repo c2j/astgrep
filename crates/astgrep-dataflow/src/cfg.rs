@@ -529,7 +529,7 @@ pub fn build_control_flow_graph(ast: &dyn AstNode) -> Result<DataFlowGraph> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::graph::{DataFlowNode, EdgeType};
+
     use astgrep_core::AstNode;
     use std::collections::HashMap;
 

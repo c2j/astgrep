@@ -465,10 +465,12 @@ mod tests {
 
     #[test]
     fn test_flow_statistics() {
-        let mut stats = FlowStatistics::default();
-        stats.total_flows = 10;
-        stats.vulnerable_flows = 3;
-        stats.sanitized_count = 5;
+        let stats = FlowStatistics {
+            total_flows: 10,
+            vulnerable_flows: 3,
+            sanitized_count: 5,
+            ..Default::default()
+        };
 
         assert_eq!(stats.vulnerability_rate(), 0.3);
         assert_eq!(stats.sanitization_rate(), 0.5);

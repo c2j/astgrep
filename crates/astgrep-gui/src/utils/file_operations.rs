@@ -1,7 +1,7 @@
 //! File operation utilities
 
 use anyhow::Result;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// File operations helper
 pub struct FileOperations;
@@ -30,26 +30,26 @@ impl FileOperations {
     }
 
     /// Read file contents as string
-    pub fn read_file(path: &PathBuf) -> Result<String> {
+    pub fn read_file(path: &Path) -> Result<String> {
         std::fs::read_to_string(path)
             .map_err(|e| anyhow::anyhow!("Failed to read file {}: {}", path.display(), e))
     }
 
     /// Write string contents to file
-    pub fn write_file(path: &PathBuf, contents: &str) -> Result<()> {
+    pub fn write_file(path: &Path, contents: &str) -> Result<()> {
         std::fs::write(path, contents)
             .map_err(|e| anyhow::anyhow!("Failed to write file {}: {}", path.display(), e))
     }
 
     /// Get file extension
-    pub fn get_extension(path: &PathBuf) -> Option<String> {
+    pub fn get_extension(path: &Path) -> Option<String> {
         path.extension()
             .and_then(|ext| ext.to_str())
             .map(|ext| ext.to_lowercase())
     }
 
     /// Detect language from file extension
-    pub fn detect_language(path: &PathBuf) -> Option<String> {
+    pub fn detect_language(path: &Path) -> Option<String> {
         match Self::get_extension(path)?.as_str() {
             "java" => Some("java".to_string()),
             "js" | "jsx" | "mjs" => Some("javascript".to_string()),
@@ -104,7 +104,8 @@ impl FileOperations {
     }
 
     /// Create a backup of a file
-    pub fn create_backup(path: &PathBuf) -> Result<PathBuf> {
+    #[allow(dead_code)] // file utility reserved for upcoming file-management UI
+    pub fn create_backup(path: &Path) -> Result<PathBuf> {
         let backup_path = path.with_extension(format!(
             "{}.backup",
             path.extension().and_then(|ext| ext.to_str()).unwrap_or("")
@@ -117,7 +118,8 @@ impl FileOperations {
     }
 
     /// Check if a file exists and is readable
-    pub fn is_readable(path: &PathBuf) -> bool {
+    #[allow(dead_code)] // file utility reserved for upcoming file-management UI
+    pub fn is_readable(path: &Path) -> bool {
         path.exists()
             && path.is_file()
             && std::fs::metadata(path)
@@ -126,13 +128,15 @@ impl FileOperations {
     }
 
     /// Get file size in bytes
-    pub fn get_file_size(path: &PathBuf) -> Result<u64> {
+    #[allow(dead_code)] // file utility reserved for upcoming file-management UI
+    pub fn get_file_size(path: &Path) -> Result<u64> {
         std::fs::metadata(path)
             .map(|metadata| metadata.len())
             .map_err(|e| anyhow::anyhow!("Failed to get file size: {}", e))
     }
 
     /// Format file size for display
+    #[allow(dead_code)] // file utility reserved for upcoming file-management UI
     pub fn format_file_size(size: u64) -> String {
         const UNITS: &[&str] = &["B", "KB", "MB", "GB"];
         let mut size = size as f64;

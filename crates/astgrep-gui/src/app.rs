@@ -1,7 +1,5 @@
 //! Main application structure and state management
 
-use egui;
-
 use crate::components::{CodeEditor, MenuBar, ResultsPanel, RuleEditor, SettingsPanel, StatusBar};
 use crate::utils::file_operations::FileOperations;
 use astgrep_core::{Finding, Language, OutputFormat};
@@ -165,9 +163,11 @@ pub struct CrGuiApp {
     settings_panel: SettingsPanel,
 
     /// Rule engine for analysis
+    #[allow(dead_code)] // reserved for upcoming in-GUI analysis wiring
     rule_engine: RuleEngine,
 
     /// Parser registry for different languages
+    #[allow(dead_code)] // reserved for upcoming in-GUI analysis wiring
     parser_registry: LanguageParserRegistry,
 
     /// Current analysis results
@@ -225,6 +225,7 @@ impl Default for AppSettings {
 pub struct UiState {
     pub show_settings: bool,
     pub left_panel_width: f32,
+    #[allow(dead_code)] // panel width persisted for future resizable layout
     pub right_panel_width: f32,
     pub bottom_panel_height: f32,
     pub selected_tab_left: LeftTab,
@@ -278,7 +279,9 @@ pub enum RightTab {
 pub enum AnalysisMode {
     #[default]
     Normal,
+    #[allow(dead_code)] // reserved for future analysis modes
     Pro,
+    #[allow(dead_code)] // reserved for future analysis modes
     Turbo,
 }
 
@@ -573,7 +576,7 @@ impl eframe::App for CrGuiApp {
 
         // Apply any pending system clipboard copy
         if let Some(text) = self.pending_clipboard_copy.take() {
-            ctx.output_mut(|o| o.copied_text = text);
+            ctx.copy_text(text);
         }
 
         // Main content area
@@ -604,7 +607,7 @@ impl CrGuiApp {
         // Horizontal split: left panel | right panel
         let available_rect = ui.available_rect_before_wrap();
 
-        ui.allocate_ui_at_rect(available_rect, |ui| {
+        ui.scope_builder(egui::UiBuilder::new().max_rect(available_rect), |ui| {
             ui.horizontal(|ui| {
                 // Left panel (rule editor)
                 ui.allocate_ui_with_layout(
@@ -700,7 +703,7 @@ impl CrGuiApp {
 
             // YAML 编辑器
             egui::ScrollArea::vertical()
-                .id_source("simple_rule_editor_scroll")
+                .id_salt("simple_rule_editor_scroll")
                 .show(ui, |ui| {
                     let content = self.rule_editor.get_content().to_string();
                     let mut editable_content = content.clone();
@@ -750,7 +753,7 @@ impl CrGuiApp {
 
                 // 显示解析后的规则信息
                 egui::ScrollArea::vertical()
-                    .id_source("inspect_rule_scroll")
+                    .id_salt("inspect_rule_scroll")
                     .max_height(100.0)
                     .show(ui, |ui| {
                         if !self.rule_editor.get_parsed_rules().is_empty() {
@@ -871,7 +874,7 @@ impl CrGuiApp {
             ui.colored_label(egui::Color32::GRAY, "Run analysis to see metadata");
         } else {
             egui::ScrollArea::vertical()
-                .id_source("metadata_scroll")
+                .id_salt("metadata_scroll")
                 .show(ui, |ui| {
                     ui.group(|ui| {
                         ui.label(format!("Total Findings: {}", self.analysis_results.len()));
@@ -925,7 +928,7 @@ impl CrGuiApp {
                         };
 
                         egui::ScrollArea::vertical()
-                            .id_source("metadata_json_scroll")
+                            .id_salt("metadata_json_scroll")
                             .max_height(300.0)
                             .show(ui, |ui| {
                                 ui.add(
@@ -945,7 +948,7 @@ impl CrGuiApp {
         ui.heading("astgrep Documentation");
         ui.separator();
 
-        egui::ScrollArea::vertical().id_source("docs_scroll").show(ui, |ui| {
+        egui::ScrollArea::vertical().id_salt("docs_scroll").show(ui, |ui| {
             ui.label("Welcome to astgrep Playground!");
             ui.add_space(10.0);
 
@@ -1003,7 +1006,7 @@ impl CrGuiApp {
             let avail = ui.available_size();
             ui.allocate_ui(egui::vec2(avail.x, avail.y), |ui| {
                 egui::ScrollArea::both()
-                    .id_source("guide_scroll_full")
+                    .id_salt("guide_scroll_full")
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         render_markdown_simple(ui, guide_md);
@@ -1012,6 +1015,7 @@ impl CrGuiApp {
         });
     }
 
+    #[allow(dead_code)] // superseded by start_analysis_async; kept for reference
     fn run_analysis(&mut self) {
         println!("🔍 Running real analysis...");
         self.status_bar.analysis_started();
@@ -1089,6 +1093,7 @@ impl CrGuiApp {
     }
 
     /// Analyze code with rules using the real rule engine
+    #[allow(dead_code)] // superseded by analyze_code_with_rules_stateless; kept for reference
     fn analyze_code_with_rules(
         &mut self,
         source_code: &str,
@@ -1401,7 +1406,7 @@ impl CrGuiApp {
                 for j in 0..needle_bytes.len() {
                     let a = hay_bytes[i + j];
                     let b = needle_bytes[j];
-                    if a.to_ascii_lowercase() != b.to_ascii_lowercase() {
+                    if !a.eq_ignore_ascii_case(&b) {
                         continue 'outer;
                     }
                 }
@@ -1476,7 +1481,7 @@ impl CrGuiApp {
                 let eq = if self.find_case_sensitive {
                     a == b
                 } else {
-                    a.to_ascii_lowercase() == b.to_ascii_lowercase()
+                    a.eq_ignore_ascii_case(&b)
                 };
                 if !eq {
                     match_here = false;

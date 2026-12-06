@@ -128,12 +128,8 @@ fn should_skip_in_chain(kind: &str, node: &dyn AstNode) -> bool {
     } else {
         return true;
     }
-    if kind == "comment" || kind == "line_comment" || kind == "block_comment" {
-        return true;
-    }
-    false
+    kind == "comment" || kind == "line_comment" || kind == "block_comment"
 }
-
 fn pattern_contains_ellipsis(tree: &PatternTree) -> bool {
     match tree {
         PatternTree::Ellipsis | PatternTree::EllipsisMetavar { .. } => true,
@@ -2928,7 +2924,6 @@ fn location_contains(
 mod tests {
     use super::*;
     use astgrep_ast::{AstBuilder, UniversalNode};
-    use astgrep_core::AstNode;
 
     fn u(text: &str) -> UniversalNode {
         let id = AstBuilder::identifier(text).with_text(text.to_string());

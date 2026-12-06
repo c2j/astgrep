@@ -6,7 +6,7 @@
 use anyhow::Result;
 use astgrep_web::{init_web_service, WebConfig};
 use clap::Parser;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use tracing::{error, info};
 
 /// astgrep Web Server
@@ -165,7 +165,7 @@ fn init_logging(verbose: bool) -> Result<()> {
 }
 
 /// Load configuration from file
-async fn load_config(config_path: &PathBuf) -> Result<WebConfig> {
+async fn load_config(config_path: &Path) -> Result<WebConfig> {
     if config_path.exists() {
         info!("Loading configuration from: {}", config_path.display());
         WebConfig::from_file(config_path)
@@ -176,7 +176,7 @@ async fn load_config(config_path: &PathBuf) -> Result<WebConfig> {
 }
 
 /// Generate default configuration file
-fn generate_default_config(config_path: &PathBuf) -> Result<()> {
+fn generate_default_config(config_path: &Path) -> Result<()> {
     let config = WebConfig::default();
     config.to_file(config_path)?;
 
@@ -196,7 +196,7 @@ mod tests {
 
     #[test]
     fn test_args_parsing() {
-        let args = Args::try_parse_from(&[
+        let args = Args::try_parse_from([
             "astgrep-web-server",
             "--config",
             "test.toml",

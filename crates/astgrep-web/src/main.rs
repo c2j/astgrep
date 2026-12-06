@@ -3,7 +3,6 @@ use astgrep_web::{create_app, WebConfig};
 use std::sync::Arc;
 use tokio::net::TcpListener;
 use tracing::{error, info};
-use tracing_subscriber;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -31,7 +30,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let app = create_app(config.clone());
 
     // Bind to address
-    let addr = config.bind_address.clone();
+    let addr = config.bind_address;
     let listener = TcpListener::bind(&addr).await?;
 
     info!("Server listening on {}", addr);

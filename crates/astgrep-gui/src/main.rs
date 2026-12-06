@@ -4,7 +4,6 @@
 //! providing an interactive playground for testing rules and analyzing code.
 
 use anyhow::Result;
-use egui;
 
 mod app;
 mod components;

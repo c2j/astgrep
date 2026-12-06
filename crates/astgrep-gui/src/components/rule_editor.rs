@@ -15,6 +15,7 @@ pub struct RuleEditor {
     validation_errors: Vec<String>,
 
     /// Current cursor position
+    #[allow(dead_code)] // read via get_cursor_position once UI exposes it
     cursor_pos: usize,
 
     /// Rule parser instance
@@ -52,11 +53,12 @@ impl RuleEditor {
     }
 
     /// Show structure view (form-based editing)
+    #[allow(dead_code)] // structure view reserved for future rule editing UI
     pub fn show_structure_view(&mut self, ui: &mut egui::Ui) {
         ui.heading("Rule Structure");
 
         egui::ScrollArea::vertical()
-            .id_source("rule_editor_structure_scroll")
+            .id_salt("rule_editor_structure_scroll")
             .show(ui, |ui| {
                 if let Some(rule) = self.parsed_rules.first() {
                     ui.group(|ui| {
@@ -167,7 +169,7 @@ impl RuleEditor {
 
             // YAML editor
             egui::ScrollArea::vertical()
-                .id_source("rule_editor_yaml_scroll")
+                .id_salt("rule_editor_yaml_scroll")
                 .show(ui, |ui| {
                     let response = ui.add(
                         egui::TextEdit::multiline(&mut self.content)

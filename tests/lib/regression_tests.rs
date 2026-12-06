@@ -228,7 +228,7 @@ fn test_regression_sqlparser_multi_statement_no_short_circuit() {
 
 #[test]
 fn test_regression_polardb_no_empty_program() {
-    use astgrep_core::{AstNode, SqlDialect};
+    use astgrep_core::SqlDialect;
     use astgrep_parser::dispatch;
     use std::path::PathBuf;
     let sql = "SET @x = 1; SELECT * FROM users;";
@@ -246,7 +246,7 @@ fn test_regression_polardb_no_empty_program() {
 
 #[test]
 fn test_regression_gaussdb_no_short_circuit_on_grant() {
-    use astgrep_core::{AstNode, SqlDialect};
+    use astgrep_core::SqlDialect;
     use astgrep_parser::dispatch;
     use std::path::PathBuf;
     let sql = "GRANT SELECT ON t TO u; SELECT * FROM t;";

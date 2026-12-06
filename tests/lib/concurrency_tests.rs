@@ -73,7 +73,7 @@ public class ConcurrentTest {
         let handle = thread::spawn(move || {
             let ast = parser_registry
                 .parse_file(&path, &source)
-                .expect(&format!("parse iteration {}", i));
+                .unwrap_or_else(|_| panic!("parse iteration {}", i));
             let ctx = make_context("ConcurrentTest.java", Language::Java, &source);
             let mut engine = rule_engine.lock().unwrap();
             let findings = engine.analyze(&*ast, &ctx).expect("analyze");
@@ -149,7 +149,7 @@ rules:
             let path = PathBuf::from(&name);
             let ast = parser_registry
                 .parse_file(&path, &content)
-                .expect(&format!("parse {}", name));
+                .unwrap_or_else(|_| panic!("parse {}", name));
             let ctx = make_context(&name, Language::JavaScript, &content);
             let mut engine = rule_engine.lock().unwrap();
             let findings = engine.analyze(&*ast, &ctx).expect("analyze");
@@ -312,7 +312,7 @@ rules:
                 let path = PathBuf::from(&name);
                 let ast = parser_registry
                     .parse_file(&path, &source)
-                    .expect(&format!("parse {}", name));
+                    .unwrap_or_else(|_| panic!("parse {}", name));
                 let ctx = make_context(&name, lang, &source);
                 let mut engine = rule_engine.lock().unwrap();
                 let findings = engine.analyze(&*ast, &ctx).expect("analyze");

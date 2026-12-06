@@ -18,6 +18,7 @@ pub struct CodeEditor {
     font_size: f32,
 
     /// Current cursor position
+    #[allow(dead_code)] // read via get_cursor_position once UI exposes it
     cursor_pos: usize,
 
     /// Highlighted ranges (for showing analysis results)
@@ -33,6 +34,7 @@ pub struct CodeEditor {
 }
 
 #[derive(Clone)]
+#[allow(dead_code)] // range metadata consumed by highlight rendering variants
 pub struct HighlightRange {
     pub start_line: usize,
     pub start_col: usize,
@@ -105,7 +107,7 @@ impl CodeEditor {
             // Toolbar
             ui.horizontal(|ui| {
                 ui.label("Language:");
-                egui::ComboBox::from_id_source("language_selector")
+                egui::ComboBox::from_id_salt("language_selector")
                     .selected_text(&self.language)
                     .show_ui(ui, |ui| {
                         ui.selectable_value(&mut self.language, "java".to_string(), "Java");
@@ -161,7 +163,7 @@ impl CodeEditor {
 
             // Code editor area
             egui::ScrollArea::both()
-                .id_source("code_editor_scroll")
+                .id_salt("code_editor_scroll")
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
                     self.show_code_editor(ui, settings);
@@ -242,7 +244,7 @@ impl CodeEditor {
                 // 背景
                 ui.painter().rect_filled(
                     line_number_rect,
-                    egui::Rounding::ZERO,
+                    egui::CornerRadius::ZERO,
                     ui.style().visuals.code_bg_color.gamma_multiply(0.8),
                 );
 
@@ -277,7 +279,7 @@ impl CodeEditor {
                 ui.painter().vline(
                     line_number_rect.max.x,
                     line_number_rect.y_range(),
-                    egui::Stroke::new(1.0, ui.style().visuals.text_color().gamma_multiply(0.3)),
+                    egui::Stroke::new(1.0_f32, ui.style().visuals.text_color().gamma_multiply(0.3)),
                 );
             });
         } else {
@@ -326,6 +328,7 @@ impl CodeEditor {
     }
 
     /// 最终版本的高亮绘制方法 - 修复偏移
+    #[allow(dead_code)] // legacy highlight-drawing variant retained for reference
     fn draw_highlights_for_display_final(
         &self,
         ui: &mut egui::Ui,
@@ -366,15 +369,15 @@ impl CodeEditor {
                 // 使用明显的黄色高亮
                 ui.painter().rect_filled(
                     highlight_rect,
-                    egui::Rounding::same(3),
+                    egui::CornerRadius::same(3),
                     egui::Color32::from_rgba_unmultiplied(255, 255, 0, 100), // 黄色背景
                 );
 
                 // 绘制橙色边框
                 ui.painter().rect_stroke(
                     highlight_rect,
-                    egui::Rounding::same(3),
-                    egui::Stroke::new(2.0, egui::Color32::from_rgb(255, 165, 0)), // 橙色边框,
+                    egui::CornerRadius::same(3),
+                    egui::Stroke::new(2.0_f32, egui::Color32::from_rgb(255, 165, 0)), // 橙色边框,
                     egui::StrokeKind::Inside,
                 );
 
@@ -393,6 +396,7 @@ impl CodeEditor {
     }
 
     /// Overlay高亮绘制方法 - 在文本上方绘制
+    #[allow(dead_code)] // legacy highlight-drawing variant retained for reference
     fn draw_highlights_for_display_overlay(
         &self,
         ui: &mut egui::Ui,
@@ -443,15 +447,15 @@ impl CodeEditor {
                 // 绘制高亮背景，使用更明显的颜色
                 ui.painter().rect_filled(
                     highlight_rect,
-                    egui::Rounding::same(2),
+                    egui::CornerRadius::same(2),
                     egui::Color32::from_rgba_unmultiplied(255, 255, 0, 120), // 增加透明度到120
                 );
 
                 // 绘制边框使其更明显
                 ui.painter().rect_stroke(
                     highlight_rect,
-                    egui::Rounding::same(2),
-                    egui::Stroke::new(2.0, egui::Color32::from_rgb(255, 150, 0)), // 增加边框宽度,
+                    egui::CornerRadius::same(2),
+                    egui::Stroke::new(2.0_f32, egui::Color32::from_rgb(255, 150, 0)), // 增加边框宽度,
                     egui::StrokeKind::Inside,
                 );
 
@@ -470,6 +474,7 @@ impl CodeEditor {
     }
 
     /// 简化的高亮绘制方法
+    #[allow(dead_code)] // legacy highlight-drawing variant retained for reference
     fn draw_highlights_for_display_simple(&self, ui: &mut egui::Ui, display_content: &str) {
         if self.highlighted_ranges.is_empty() {
             return;
@@ -503,7 +508,7 @@ impl CodeEditor {
                 // 绘制高亮背景
                 ui.painter().rect_filled(
                     highlight_rect,
-                    egui::Rounding::same(2),
+                    egui::CornerRadius::same(2),
                     highlight.color.gamma_multiply(0.3),
                 );
 
@@ -513,6 +518,7 @@ impl CodeEditor {
     }
 
     /// 为显示文本绘制高亮（修复版本）
+    #[allow(dead_code)] // legacy highlight-drawing variant retained for reference
     fn draw_highlights_for_display(
         &self,
         ui: &mut egui::Ui,
@@ -626,15 +632,15 @@ impl CodeEditor {
                             // 绘制高亮背景
                             ui.painter().rect_filled(
                                 clipped_rect,
-                                egui::Rounding::same(2),
+                                egui::CornerRadius::same(2),
                                 highlight.color.gamma_multiply(0.4),
                             );
 
                             // 绘制边框
                             ui.painter().rect_stroke(
                                 clipped_rect,
-                                egui::Rounding::same(2),
-                                egui::Stroke::new(1.5, highlight.color),
+                                egui::CornerRadius::same(2),
+                                egui::Stroke::new(1.5_f32, highlight.color),
                                 egui::StrokeKind::Inside,
                             );
 
@@ -656,6 +662,7 @@ impl CodeEditor {
         }
     }
 
+    #[allow(dead_code)] // legacy highlight-drawing variant retained for reference
     fn draw_highlights(&self, ui: &mut egui::Ui) {
         // Draw highlight backgrounds for analysis results
         let font_id = egui::FontId::monospace(self.font_size);
@@ -704,27 +711,29 @@ impl CodeEditor {
                 // Draw the highlight background
                 ui.painter().rect_filled(
                     rect,
-                    egui::Rounding::same(2),
+                    egui::CornerRadius::same(2),
                     highlight.color.gamma_multiply(0.3),
                 );
 
                 // Draw a border for better visibility
                 ui.painter().rect_stroke(
                     rect,
-                    egui::Rounding::same(2),
-                    egui::Stroke::new(1.0, highlight.color),
+                    egui::CornerRadius::same(2),
+                    egui::Stroke::new(1.0_f32, highlight.color),
                     egui::StrokeKind::Inside,
                 );
             }
         }
     }
 
+    #[allow(dead_code)] // legacy highlight-drawing variant retained for reference
     fn calculate_text_width(&self, text: &str, ui: &egui::Ui, font_id: &egui::FontId) -> f32 {
         // Calculate the width of text using the specified monospace font
         ui.fonts(|fonts| fonts.glyph_width(font_id, ' ')) * text.len() as f32
     }
 
     /// 绘制行号（与代码完美对齐）
+    #[allow(dead_code)] // legacy highlight-drawing variant retained for reference
     fn draw_line_numbers(
         &self,
         ui: &mut egui::Ui,
@@ -750,7 +759,7 @@ impl CodeEditor {
                     egui::vec2(ui.available_width(), line_height),
                 );
 
-                ui.allocate_ui_at_rect(line_rect, |ui| {
+                ui.scope_builder(egui::UiBuilder::new().max_rect(line_rect), |ui| {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         ui.label(
                             egui::RichText::new(format!("{:>3}", line_num + 1))
@@ -764,6 +773,7 @@ impl CodeEditor {
     }
 
     /// 绘制高亮（与新的布局兼容）
+    #[allow(dead_code)] // highlight rendering variant reserved for future layout work
     fn draw_highlights_custom(
         &self,
         ui: &mut egui::Ui,
@@ -776,8 +786,12 @@ impl CodeEditor {
 
         for highlight in &self.highlighted_ranges {
             // 计算高亮区域的位置
-            for line_num in
-                highlight.start_line..=highlight.end_line.min(lines.len().saturating_sub(1))
+            let end_line = highlight.end_line.min(lines.len().saturating_sub(1));
+            for (line_num, line) in lines
+                .iter()
+                .enumerate()
+                .take(end_line + 1)
+                .skip(highlight.start_line)
             {
                 let y_pos = line_num as f32 * line_height + scroll_offset.y;
 
@@ -792,7 +806,7 @@ impl CodeEditor {
                     let end_x = if line_num == highlight.end_line {
                         highlight.end_col as f32 * char_width
                     } else {
-                        lines[line_num].len() as f32 * char_width
+                        line.len() as f32 * char_width
                     };
 
                     let highlight_rect = egui::Rect::from_min_size(
@@ -803,15 +817,15 @@ impl CodeEditor {
                     // 绘制高亮背景
                     ui.painter().rect_filled(
                         highlight_rect,
-                        egui::Rounding::same(2),
+                        egui::CornerRadius::same(2),
                         highlight.color.gamma_multiply(0.3),
                     );
 
                     // 绘制边框
                     ui.painter().rect_stroke(
                         highlight_rect,
-                        egui::Rounding::same(2),
-                        egui::Stroke::new(1.0, highlight.color),
+                        egui::CornerRadius::same(2),
+                        egui::Stroke::new(1.0_f32, highlight.color),
                         egui::StrokeKind::Inside,
                     );
                 }
@@ -859,6 +873,7 @@ impl CodeEditor {
     }
 
     /// Get the current line and column of the cursor
+    #[allow(dead_code)] // cursor position API reserved for future UI exposure
     pub fn get_cursor_position(&self) -> (usize, usize) {
         let mut line = 1;
         let mut col = 1;
@@ -880,6 +895,7 @@ impl CodeEditor {
     }
 
     /// Highlight a specific range in the code
+    #[allow(dead_code)] // range highlight API reserved for future UI exposure
     pub fn highlight_range(
         &mut self,
         start_line: usize,

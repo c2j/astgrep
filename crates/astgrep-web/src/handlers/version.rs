@@ -22,39 +22,33 @@ pub async fn get_version() -> WebResult<Json<VersionInfo>> {
 
 /// Get list of enabled features
 fn get_enabled_features() -> Vec<String> {
-    let mut features = Vec::new();
-
-    // Core features
-    features.push("static-analysis".to_string());
-    features.push("multi-language".to_string());
-    features.push("rest-api".to_string());
-
-    // Optional features
-    #[cfg(feature = "database")]
-    features.push("database".to_string());
-
-    #[cfg(feature = "auth")]
-    features.push("authentication".to_string());
-
-    #[cfg(feature = "metrics")]
-    features.push("metrics".to_string());
-
-    // Language support
-    features.push("java".to_string());
-    features.push("javascript".to_string());
-    features.push("python".to_string());
-    features.push("sql".to_string());
-    features.push("bash".to_string());
-
-    // Analysis features
-    features.push("pattern-matching".to_string());
-    features.push("security-scanning".to_string());
-    features.push("code-quality".to_string());
-
-    // Output formats
-    features.push("json-output".to_string());
-    features.push("sarif-output".to_string());
-    features.push("xml-output".to_string());
+    let mut features = vec![
+        // Core features
+        "static-analysis".to_string(),
+        "multi-language".to_string(),
+        "rest-api".to_string(),
+        // Optional features
+        #[cfg(feature = "database")]
+        "database".to_string(),
+        #[cfg(feature = "auth")]
+        "authentication".to_string(),
+        #[cfg(feature = "metrics")]
+        "metrics".to_string(),
+        // Language support
+        "java".to_string(),
+        "javascript".to_string(),
+        "python".to_string(),
+        "sql".to_string(),
+        "bash".to_string(),
+        // Analysis features
+        "pattern-matching".to_string(),
+        "security-scanning".to_string(),
+        "code-quality".to_string(),
+        // Output formats
+        "json-output".to_string(),
+        "sarif-output".to_string(),
+        "xml-output".to_string(),
+    ];
 
     features.sort();
     features

@@ -299,8 +299,10 @@ mod tests {
 
     #[test]
     fn test_config_validation() {
-        let mut config = WebConfig::default();
-        config.rules_directory = PathBuf::from("/non/existent/path");
+        let mut config = WebConfig {
+            rules_directory: PathBuf::from("/non/existent/path"),
+            ..Default::default()
+        };
         assert!(config.validate().is_ok()); // missing rules dir is handled (created or skipped)
 
         config.rules_directory = std::env::temp_dir();

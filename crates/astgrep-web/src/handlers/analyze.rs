@@ -13,12 +13,12 @@ use crate::{
     handlers::metrics::get_metrics_collector,
     models::{
         AnalysisResponse, AnalysisResults, AnalysisSummary, AnalyzeArchiveRequest,
-        AnalyzeFileRequest, AnalyzeRequest, ConstraintMatch, DataFlowInfo, Finding, JobStatus,
-        Location, MetavariableBinding, PerformanceMetrics, SymbolInfo, TaintFlow,
+        AnalyzeFileRequest, AnalyzeRequest, DataFlowInfo, Finding, JobStatus, Location,
+        PerformanceMetrics,
     },
     WebConfig, WebError, WebResult,
 };
-use astgrep_core::{Confidence, Finding as CoreFinding, Language, Severity};
+use astgrep_core::Language;
 use astgrep_rules::{RuleContext, RuleEngine};
 use serde_yaml::Value;
 
@@ -182,7 +182,7 @@ pub async fn analyze_file_flexible(
         let job_id = Uuid::new_v4();
         info!("Handling multipart /analyze/file, job_id: {}", job_id);
 
-        let mut req = req; // mutable for extractor
+        let req = req; // mutable for extractor
         let mut multipart = Multipart::from_request(req, &config)
             .await
             .map_err(|e| WebError::bad_request(format!("Invalid multipart body: {}", e)))?;
@@ -846,10 +846,10 @@ fn parse_language(language_str: &str) -> WebResult<Language> {
         "sql" => Ok(Language::Sql),
         "bash" | "sh" => Ok(Language::Bash),
         "php" | "csharp" | "c#" | "cs" | "c" | "ruby" | "rb" | "kotlin" | "kt" | "swift" => Err(
-            WebError::bad_request(&format!("Language not yet supported: {}", language_str)),
+            WebError::bad_request(format!("Language not yet supported: {}", language_str)),
         ),
         "xml" => Ok(Language::Xml),
-        _ => Err(WebError::bad_request(&format!(
+        _ => Err(WebError::bad_request(format!(
             "Unsupported language: {}",
             language_str
         ))),
@@ -1025,7 +1025,6 @@ async fn perform_archive_analysis(
     config: &WebConfig,
 ) -> WebResult<AnalysisResults> {
     use std::collections::HashMap;
-    use std::io::Cursor;
 
     let start_time = std::time::Instant::now();
 
@@ -1137,7 +1136,7 @@ async fn extract_archive_files(
         "zip" => extract_zip_files(archive_data).await,
         "tar" => extract_tar_files(archive_data).await,
         "tar.gz" => extract_tar_gz_files(archive_data).await,
-        _ => Err(WebError::bad_request(&format!(
+        _ => Err(WebError::bad_request(format!(
             "Unsupported archive format: {}",
             format
         ))),
@@ -1146,8 +1145,6 @@ async fn extract_archive_files(
 
 /// Extract files from ZIP archive
 async fn extract_zip_files(archive_data: &[u8]) -> WebResult<Vec<(String, String)>> {
-    use std::io::Cursor;
-
     // For now, return a simplified implementation
     // In a real implementation, you would use a ZIP library like `zip`
 
@@ -1767,10 +1764,6 @@ rules:
         let config = WebConfig::default();
         let results = perform_code_analysis(&request, &config).await.unwrap();
 
-        assert!(
-            results.findings.len() >= 0,
-            "Analysis completed without error"
-        );
         assert_eq!(results.summary.files_analyzed, 1);
         assert!(results.metrics.is_some());
     }
