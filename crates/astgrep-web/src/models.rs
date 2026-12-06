@@ -245,11 +245,13 @@ pub struct PerformanceMetrics {
 /// Job status enumeration
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
 #[serde(rename_all = "lowercase")]
+#[derive(Default)]
 pub enum JobStatus {
     /// Job is pending (not yet queued)
     Pending,
 
     /// Job is queued for processing
+    #[default]
     Queued,
 
     /// Job is currently being processed
@@ -458,12 +460,6 @@ impl Default for AnalysisOptions {
             // Default ON for SQL statement boundary; YAML can override per-rule
             sql_statement_boundary: Some(true),
         }
-    }
-}
-
-impl Default for JobStatus {
-    fn default() -> Self {
-        Self::Queued
     }
 }
 

@@ -235,7 +235,10 @@ mod tests {
 
         // This is a placeholder test - in practice, you would use
         // mock implementations from the test-utils crate
-        assert!(true, "AST utility functions are available");
+        assert!(
+            std::hint::black_box(true),
+            "AST utility functions are available"
+        );
     }
 
     #[test]

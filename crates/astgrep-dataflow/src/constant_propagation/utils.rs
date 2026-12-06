@@ -62,11 +62,7 @@ pub fn is_static_block_context(node: &dyn AstNode) -> bool {
 
     // Also check if parent node is a static block
     let kind = ts_kind(node);
-    if kind == "static_initializer" || kind == "static_block" || kind == "static_initialization" {
-        return true;
-    }
-
-    false
+    kind == "static_initializer" || kind == "static_block" || kind == "static_initialization"
 }
 
 /// Check if this is a constructor declaration.

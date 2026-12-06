@@ -3,7 +3,6 @@
 //! These tests verify the complete analysis pipeline from source code to findings.
 
 use astgrep_core::{AnalysisConfig, Language, OutputFormat};
-use astgrep_matcher::AdvancedSemgrepMatcher;
 use astgrep_parser::LanguageParserRegistry;
 use astgrep_rules::{RuleEngine, RuleParser};
 use std::fs;
@@ -69,7 +68,7 @@ const apiKey = "sk-1234567890abcdef";
     .expect("Failed to write JavaScript test file");
 
     // Set up analysis configuration
-    let config = AnalysisConfig {
+    let _config = AnalysisConfig {
         target_paths: vec![temp_path.to_path_buf()],
         exclude_patterns: vec![],
         languages: vec![Language::Java, Language::JavaScript],
@@ -97,10 +96,10 @@ const apiKey = "sk-1234567890abcdef";
         .expect("Failed to parse JavaScript rules");
 
     for rule in parsed_java_rules {
-        rule_engine.add_rule(rule);
+        rule_engine.add_rule(rule).expect("failed to add rule");
     }
     for rule in parsed_js_rules {
-        rule_engine.add_rule(rule);
+        rule_engine.add_rule(rule).expect("failed to add rule");
     }
 
     // Run analysis on Java file
@@ -144,17 +143,17 @@ const apiKey = "sk-1234567890abcdef";
     );
 
     // Check for specific vulnerability types
-    let java_has_sql_injection = java_findings
+    let _java_has_sql_injection = java_findings
         .iter()
         .any(|f| f.rule_id.contains("sql") || f.message.to_lowercase().contains("sql"));
-    let java_has_hardcoded_password = java_findings
+    let _java_has_hardcoded_password = java_findings
         .iter()
         .any(|f| f.rule_id.contains("password") || f.message.to_lowercase().contains("password"));
 
-    let js_has_xss = js_findings
+    let _js_has_xss = js_findings
         .iter()
         .any(|f| f.rule_id.contains("xss") || f.message.to_lowercase().contains("xss"));
-    let js_has_eval = js_findings
+    let _js_has_eval = js_findings
         .iter()
         .any(|f| f.rule_id.contains("eval") || f.message.to_lowercase().contains("eval"));
 

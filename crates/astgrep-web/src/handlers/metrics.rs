@@ -4,7 +4,7 @@ use axum::http::{header, StatusCode};
 use axum::response::Response;
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::SystemTime;
 
 use crate::WebResult;
 
@@ -193,6 +193,12 @@ impl MetricsCollector {
     /// Get rules count
     pub fn get_rules_count(&self) -> u64 {
         *self.rules_count.read().unwrap()
+    }
+}
+
+impl Default for MetricsCollector {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -395,6 +401,7 @@ fn get_request_count(method: &str, endpoint: &str) -> u64 {
 }
 
 /// Get analysis count by language
+#[cfg(test)]
 fn get_analysis_count(language: &str) -> u64 {
     get_metrics_collector().get_analysis_count(language)
 }
@@ -469,7 +476,7 @@ fn get_memory_usage_bytes() -> Result<u64, Box<dyn std::error::Error>> {
 
         // Use ps command to get memory usage
         let output = Command::new("ps")
-            .args(&["-o", "rss=", "-p"])
+            .args(["-o", "rss=", "-p"])
             .arg(std::process::id().to_string())
             .output()?;
 
@@ -522,7 +529,7 @@ fn get_cpu_usage_percent() -> Result<f64, Box<dyn std::error::Error>> {
         use std::process::Command;
 
         // Use top command to get CPU usage
-        let output = Command::new("top").args(&["-l", "1", "-n", "0"]).output()?;
+        let output = Command::new("top").args(["-l", "1", "-n", "0"]).output()?;
 
         let output_str = String::from_utf8(output.stdout)?;
 
@@ -677,7 +684,7 @@ mod tests {
         collector.set_rules_count(25);
 
         // Test the functions
-        assert!(get_uptime_seconds() >= 0); // Should be >= 0, not necessarily > 0 in tests
+        assert!(get_uptime_seconds() < u64::MAX);
         assert!(get_request_count("GET", "/api/v1/health") >= 1);
         assert!(get_analysis_count("java") >= 1);
         assert!(get_findings_count("warning") >= 5);

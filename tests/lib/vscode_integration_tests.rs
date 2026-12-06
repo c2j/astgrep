@@ -80,8 +80,10 @@ fn test_vscode_extension_new() {
 
 #[test]
 fn test_vscode_extension_with_config() {
-    let mut config = VsCodeConfig::default();
-    config.enabled = false;
+    let config = VsCodeConfig {
+        enabled: false,
+        ..Default::default()
+    };
 
     let ext = VsCodeExtension::with_config(config);
     assert!(!ext.get_config().enabled);
@@ -193,8 +195,10 @@ fn test_vscode_extension_should_analyze_file() {
 
 #[test]
 fn test_vscode_extension_should_analyze_file_disabled() {
-    let mut config = VsCodeConfig::default();
-    config.enabled = false;
+    let config = VsCodeConfig {
+        enabled: false,
+        ..Default::default()
+    };
 
     let ext = VsCodeExtension::with_config(config);
     assert!(!ext.should_analyze_file("test.java"));
@@ -208,8 +212,10 @@ fn test_vscode_extension_is_rule_enabled() {
 
 #[test]
 fn test_vscode_extension_is_rule_disabled() {
-    let mut config = VsCodeConfig::default();
-    config.disabled_rules = vec!["sql_injection".to_string()];
+    let config = VsCodeConfig {
+        disabled_rules: vec!["sql_injection".to_string()],
+        ..Default::default()
+    };
 
     let ext = VsCodeExtension::with_config(config);
     assert!(!ext.is_rule_enabled("sql_injection"));
@@ -218,8 +224,10 @@ fn test_vscode_extension_is_rule_disabled() {
 
 #[test]
 fn test_vscode_extension_is_rule_enabled_whitelist() {
-    let mut config = VsCodeConfig::default();
-    config.enabled_rules = vec!["sql_injection".to_string(), "xss".to_string()];
+    let config = VsCodeConfig {
+        enabled_rules: vec!["sql_injection".to_string(), "xss".to_string()],
+        ..Default::default()
+    };
 
     let ext = VsCodeExtension::with_config(config);
     assert!(ext.is_rule_enabled("sql_injection"));
@@ -281,8 +289,10 @@ fn test_vscode_extension_update_config() {
     let mut ext = VsCodeExtension::new();
     assert!(ext.get_config().enabled);
 
-    let mut new_config = VsCodeConfig::default();
-    new_config.enabled = false;
+    let new_config = VsCodeConfig {
+        enabled: false,
+        ..Default::default()
+    };
 
     ext.update_config(new_config);
     assert!(!ext.get_config().enabled);

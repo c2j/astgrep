@@ -44,11 +44,7 @@ pub async fn list_rules(
     }
 
     if let Some(category_filter) = &params.category {
-        rules.retain(|rule| {
-            rule.category
-                .as_ref()
-                .map_or(false, |cat| cat == category_filter)
-        });
+        rules.retain(|rule| rule.category.as_ref() == Some(category_filter));
     }
 
     if let Some(enabled_filter) = params.enabled {
@@ -319,7 +315,7 @@ fn extract_string_field(
     file_path: &std::path::Path,
     index: usize,
 ) -> WebResult<String> {
-    map.get(&serde_yaml::Value::String(field.to_string()))
+    map.get(serde_yaml::Value::String(field.to_string()))
         .and_then(|v| v.as_str())
         .map(|s| s.to_string())
         .ok_or_else(|| {
@@ -334,7 +330,7 @@ fn extract_string_field(
 
 /// Extract optional string field from YAML mapping
 fn extract_optional_string_field(map: &serde_yaml::Mapping, field: &str) -> Option<String> {
-    map.get(&serde_yaml::Value::String(field.to_string()))
+    map.get(serde_yaml::Value::String(field.to_string()))
         .and_then(|v| v.as_str())
         .map(|s| s.to_string())
 }
@@ -346,7 +342,7 @@ fn extract_bool_field(
     file_path: &std::path::Path,
     index: usize,
 ) -> WebResult<bool> {
-    map.get(&serde_yaml::Value::String(field.to_string()))
+    map.get(serde_yaml::Value::String(field.to_string()))
         .and_then(|v| v.as_bool())
         .ok_or_else(|| {
             WebError::internal_server_error(format!(
@@ -365,7 +361,7 @@ fn extract_string_array(
     file_path: &std::path::Path,
     index: usize,
 ) -> WebResult<Vec<String>> {
-    map.get(&serde_yaml::Value::String(field.to_string()))
+    map.get(serde_yaml::Value::String(field.to_string()))
         .and_then(|v| v.as_sequence())
         .map(|seq| {
             seq.iter()
@@ -386,7 +382,7 @@ fn extract_string_array(
 fn extract_metadata(map: &serde_yaml::Mapping) -> HashMap<String, String> {
     let mut metadata = HashMap::new();
 
-    if let Some(meta_value) = map.get(&serde_yaml::Value::String("metadata".to_string())) {
+    if let Some(meta_value) = map.get(serde_yaml::Value::String("metadata".to_string())) {
         if let Some(meta_map) = meta_value.as_mapping() {
             for (key, value) in meta_map {
                 if let (Some(key_str), Some(value_str)) = (key.as_str(), value.as_str()) {
@@ -519,24 +515,24 @@ fn validate_single_rule(
 
     if let serde_yaml::Value::Mapping(rule_map) = rule {
         // Check required fields
-        if !rule_map.contains_key(&serde_yaml::Value::String("id".to_string())) {
+        if !rule_map.contains_key(serde_yaml::Value::String("id".to_string())) {
             errors.push(format!("{}: Missing required field 'id'", rule_prefix));
         }
 
         // Check for message field (required for semgrep compatibility)
-        if !rule_map.contains_key(&serde_yaml::Value::String("message".to_string())) {
+        if !rule_map.contains_key(serde_yaml::Value::String("message".to_string())) {
             errors.push(format!("{}: Missing required field 'message'", rule_prefix));
         }
 
         // name and description are optional (auto-generated if missing)
-        if !rule_map.contains_key(&serde_yaml::Value::String("name".to_string())) {
+        if !rule_map.contains_key(serde_yaml::Value::String("name".to_string())) {
             warnings.push(format!(
                 "{}: Missing optional field 'name' (will use id as default)",
                 rule_prefix
             ));
         }
 
-        if !rule_map.contains_key(&serde_yaml::Value::String("description".to_string())) {
+        if !rule_map.contains_key(serde_yaml::Value::String("description".to_string())) {
             warnings.push(format!(
                 "{}: Missing optional field 'description' (will use message as default)",
                 rule_prefix
@@ -544,23 +540,23 @@ fn validate_single_rule(
         }
 
         // Validate pattern field if present
-        if let Some(pattern) = rule_map.get(&serde_yaml::Value::String("pattern".to_string())) {
-            if let serde_yaml::Value::String(pattern_str) = pattern {
-                if pattern_str.is_empty() {
-                    errors.push(format!("{}: Pattern cannot be empty", rule_prefix));
-                }
+        if let Some(serde_yaml::Value::String(pattern_str)) =
+            rule_map.get(serde_yaml::Value::String("pattern".to_string()))
+        {
+            if pattern_str.is_empty() {
+                errors.push(format!("{}: Pattern cannot be empty", rule_prefix));
             }
         }
 
         // Validate severity field if present
-        if let Some(severity) = rule_map.get(&serde_yaml::Value::String("severity".to_string())) {
-            if let serde_yaml::Value::String(severity_str) = severity {
-                if !["info", "warning", "error", "critical"].contains(&severity_str.as_str()) {
-                    errors.push(format!(
-                        "{}: Invalid severity '{}'. Must be one of: info, warning, error, critical",
-                        rule_prefix, severity_str
-                    ));
-                }
+        if let Some(serde_yaml::Value::String(severity_str)) =
+            rule_map.get(serde_yaml::Value::String("severity".to_string()))
+        {
+            if !["info", "warning", "error", "critical"].contains(&severity_str.as_str()) {
+                errors.push(format!(
+                    "{}: Invalid severity '{}'. Must be one of: info, warning, error, critical",
+                    rule_prefix, severity_str
+                ));
             }
         }
     } else {

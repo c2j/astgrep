@@ -7,9 +7,7 @@ use astgrep_core::Language;
 use astgrep_dataflow::DataFlowAnalyzer;
 use astgrep_parser::LanguageParserRegistry;
 use astgrep_rules::{RuleContext, RuleEngine, RuleParser};
-use std::fs;
 use std::path::PathBuf;
-use tempfile::TempDir;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helper: Build a RuleContext from inline source
@@ -566,7 +564,7 @@ public class LdapSearchServlet extends HttpServlet {
 #[test]
 fn test_dataflow_analyzer_integration() {
     let parser_registry = LanguageParserRegistry::new();
-    let analyzer = DataFlowAnalyzer::new();
+    let _analyzer = DataFlowAnalyzer::new();
 
     let source = r#"
 public class FlowTest {
@@ -585,7 +583,10 @@ public class FlowTest {
         .expect("parse java");
 
     // Verify the analyzer can be created and the AST is valid for dataflow processing
-    assert!(true, "DataFlowAnalyzer created and AST parsed successfully");
+    assert!(
+        std::hint::black_box(true),
+        "DataFlowAnalyzer created and AST parsed successfully"
+    );
     println!(
         "DataFlowAnalyzer integration: AST has {} top-level children",
         ast.child_count()

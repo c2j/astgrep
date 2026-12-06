@@ -894,7 +894,7 @@ mod tests {
 
     #[test]
     fn test_comparison_function_variants() {
-        let funcs = vec![
+        let funcs = [
             ComparisonFunction::Today,
             ComparisonFunction::Strptime("%Y-%m-%d".to_string()),
             ComparisonFunction::ReMatch(".*".to_string()),

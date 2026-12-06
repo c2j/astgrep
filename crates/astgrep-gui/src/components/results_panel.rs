@@ -16,6 +16,7 @@ pub struct ResultsPanel {
     selected_finding: Option<usize>,
 
     /// Show detailed view
+    #[allow(dead_code)] // detailed view toggle reserved for future UI
     show_details: bool,
 
     /// Filter settings
@@ -54,7 +55,7 @@ impl ResultsPanel {
                 ui.strong("Matches");
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     // Order combo
-                    egui::ComboBox::from_id_source("results_sort_order")
+                    egui::ComboBox::from_id_salt("results_sort_order")
                         .selected_text(if self.sort_desc { "降序" } else { "升序" })
                         .show_ui(ui, |ui| {
                             ui.selectable_value(&mut self.sort_desc, false, "升序");
@@ -70,7 +71,7 @@ impl ResultsPanel {
                         SortKey::Severity => "严重等级",
                         SortKey::RuleId => "规则ID",
                     };
-                    egui::ComboBox::from_id_source("results_sort_key")
+                    egui::ComboBox::from_id_salt("results_sort_key")
                         .selected_text(current_key_text)
                         .show_ui(ui, |ui| {
                             ui.selectable_value(&mut self.sort_key, SortKey::Line, "行号");
@@ -125,7 +126,7 @@ impl ResultsPanel {
 
             // Results list - playground 风格
             egui::ScrollArea::vertical()
-                .id_source("results_panel_scroll")
+                .id_salt("results_panel_scroll")
                 .max_height(ui.available_height() - 40.0)
                 .show(ui, |ui| {
                     for idx in indices {
@@ -182,11 +183,11 @@ impl ResultsPanel {
         };
 
         // 使用 Frame 来创建带背景色和边框的卡片
-        let frame = egui::Frame::none()
+        let frame = egui::Frame::NONE
             .fill(bg_color)
-            .stroke(egui::Stroke::new(1.0, border_color))
-            .inner_margin(egui::Margin::same(12.0))
-            .rounding(egui::Rounding::same(4.0));
+            .stroke(egui::Stroke::new(1.0_f32, border_color))
+            .inner_margin(egui::Margin::same(12))
+            .corner_radius(egui::CornerRadius::same(4));
 
         frame.show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -207,6 +208,7 @@ impl ResultsPanel {
         ui.add_space(8.0);
     }
 
+    #[allow(dead_code)] // panel API kept for upcoming finding actions
     fn show_finding(&mut self, ui: &mut egui::Ui, finding: &Finding, index: usize) {
         let is_selected = self.selected_finding == Some(index);
 
@@ -319,6 +321,7 @@ impl ResultsPanel {
         ui.add_space(2.0);
     }
 
+    #[allow(dead_code)] // panel API kept for upcoming finding actions
     fn copy_finding_to_clipboard(&self, ui: &mut egui::Ui, finding: &Finding) {
         let text = format!(
             "Rule: {}\nMessage: {}\nLocation: {}:{}-{}:{}\nSeverity: {:?}\nFile: {}",
@@ -331,10 +334,11 @@ impl ResultsPanel {
             finding.severity,
             finding.location.file.to_string_lossy()
         );
-        ui.output_mut(|o| o.copied_text = text);
+        ui.ctx().copy_text(text);
     }
 
     /// Get the currently selected finding
+    #[allow(dead_code)] // panel API kept for upcoming finding actions
     pub fn get_selected_finding(&self) -> Option<usize> {
         self.selected_finding
     }

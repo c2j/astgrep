@@ -1105,14 +1105,14 @@ mod tests {
     #[test]
     fn test_literal_value_all_variants() {
         let s = LiteralValue::String("x".to_string());
-        let n = LiteralValue::Number(3.14);
+        let n = LiteralValue::Number(2.5);
         let i = LiteralValue::Integer(42);
         let b = LiteralValue::Boolean(false);
         let null = LiteralValue::Null;
         let undef = LiteralValue::Undefined;
         assert_ne!(s, n);
         assert_eq!(s, LiteralValue::String("x".to_string()));
-        assert_eq!(n, LiteralValue::Number(3.14));
+        assert_eq!(n, LiteralValue::Number(2.5));
         assert_eq!(i, LiteralValue::Integer(42));
         assert_eq!(b, LiteralValue::Boolean(false));
         assert_eq!(null, LiteralValue::Null);

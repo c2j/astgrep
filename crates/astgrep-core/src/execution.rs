@@ -142,7 +142,7 @@ mod tests {
         assert_eq!(config.timeout, std::time::Duration::from_secs(60));
         assert_eq!(config.working_directory, None);
         assert!(config.environment_variables.is_empty());
-        assert_eq!(config.capture_output, true);
+        assert!(config.capture_output);
     }
 
     #[test]
@@ -159,7 +159,7 @@ mod tests {
             config.environment_variables.get("KEY"),
             Some(&"VALUE".to_string())
         );
-        assert_eq!(config.capture_output, false);
+        assert!(!config.capture_output);
     }
 
     #[test]
@@ -206,7 +206,7 @@ mod tests {
         assert_eq!(result.stdout.as_ref().unwrap(), "output");
         assert_eq!(result.stderr, None);
         assert_eq!(result.exit_code, Some(0));
-        assert_eq!(result.timed_out, false);
+        assert!(!result.timed_out);
         assert_eq!(result.duration_ms, 150);
     }
 
@@ -225,7 +225,7 @@ mod tests {
             "Script execution timed out"
         );
         assert_eq!(result.exit_code, None);
-        assert_eq!(result.timed_out, true);
+        assert!(result.timed_out);
         assert_eq!(result.duration_ms, 60000);
     }
 
@@ -239,7 +239,7 @@ mod tests {
             duration_ms: 5,
         };
         assert_eq!(result.stdout, None);
-        assert_eq!(result.timed_out, false);
+        assert!(!result.timed_out);
         assert!(result
             .stderr
             .as_ref()

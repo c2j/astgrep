@@ -255,7 +255,6 @@ impl Default for SymbolPropagator {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::call_graph::FunctionSignature;
 
     #[test]
     fn test_interprocedural_tracker_creation() {

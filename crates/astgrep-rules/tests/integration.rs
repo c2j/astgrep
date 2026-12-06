@@ -111,7 +111,7 @@ fn test_basic_rule_execution() {
 /// Test rule validation
 #[test]
 fn test_rule_validation() {
-    let mut validator = RuleValidator::new();
+    let validator = RuleValidator::new();
 
     // Valid rule
     let valid_rule = Rule {

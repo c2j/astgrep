@@ -421,7 +421,7 @@ mod tests {
         let mut graph = DataFlowGraph::new();
 
         let id1 = graph.add_node(DataFlowNode::new("identifier".to_string()));
-        let id2 = graph.add_node(DataFlowNode::new("literal".to_string()));
+        let _id2 = graph.add_node(DataFlowNode::new("literal".to_string()));
         let id3 = graph.add_node(DataFlowNode::new("identifier".to_string()));
 
         let identifiers = graph.nodes_by_type("identifier");

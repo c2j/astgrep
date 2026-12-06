@@ -23,7 +23,3 @@ astgrep-ast = { path = "../astgrep-ast" }
 astgrep-matcher = { path = "../astgrep-matcher" }
 astgrep-dataflow = { path = "../astgrep-dataflow" }
 astgrep-rules = { path = "../astgrep-rules" }
-
-[[bench]]
-name = "performance"
-harness = false

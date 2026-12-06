@@ -87,8 +87,8 @@ impl Storage for MemoryStorage {
 
     async fn update_job(&self, job: &Job) -> WebResult<()> {
         let mut jobs = self.jobs.write().await;
-        if jobs.contains_key(&job.id) {
-            jobs.insert(job.id, job.clone());
+        if let std::collections::hash_map::Entry::Occupied(mut e) = jobs.entry(job.id) {
+            e.insert(job.clone());
             Ok(())
         } else {
             Err(WebError::not_found(format!("Job not found: {}", job.id)))
@@ -111,7 +111,7 @@ impl Storage for MemoryStorage {
         }
 
         // Sort by creation time (newest first)
-        filtered_jobs.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+        filtered_jobs.sort_by_key(|j| std::cmp::Reverse(j.created_at));
 
         // Apply pagination
         let offset = filter.offset.unwrap_or(0);
@@ -194,6 +194,28 @@ impl SqliteStorage {
 }
 
 #[cfg(feature = "database")]
+fn parse_sqlite_datetime(
+    value: Option<String>,
+) -> WebResult<Option<chrono::DateTime<chrono::Utc>>> {
+    let Some(s) = value else {
+        return Ok(None);
+    };
+    if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(&s) {
+        return Ok(Some(dt.with_timezone(&chrono::Utc)));
+    }
+    if let Ok(ndt) = chrono::NaiveDateTime::parse_from_str(&s, "%Y-%m-%d %H:%M:%S%.f") {
+        return Ok(Some(chrono::DateTime::from_naive_utc_and_offset(
+            ndt,
+            chrono::Utc,
+        )));
+    }
+    Err(WebError::internal_server_error(format!(
+        "Failed to parse datetime from database: {}",
+        s
+    )))
+}
+
+#[cfg(feature = "database")]
 #[async_trait::async_trait]
 impl Storage for SqliteStorage {
     async fn store_job(&self, job: &Job) -> WebResult<()> {
@@ -230,8 +252,8 @@ impl Storage for SqliteStorage {
             .map_err(|e| WebError::internal_server_error(format!("Failed to get job: {}", e)))?;
 
         if let Some(row) = row {
-            let metadata: HashMap<String, serde_json::Value> = serde_json::from_str(&row.metadata)
-                .map_err(|e| {
+            let metadata: HashMap<String, serde_json::Value> =
+                serde_json::from_str(row.metadata.as_deref().unwrap_or("{}")).map_err(|e| {
                     WebError::internal_server_error(format!(
                         "Failed to deserialize metadata: {}",
                         e
@@ -248,14 +270,20 @@ impl Storage for SqliteStorage {
             };
 
             let job = Job {
-                id: Uuid::parse_str(&row.id).map_err(|e| {
-                    WebError::internal_server_error(format!("Invalid job ID: {}", e))
-                })?,
+                id: Uuid::parse_str(row.id.as_deref().ok_or_else(|| {
+                    WebError::internal_server_error("Job row has NULL id".to_string())
+                })?)
+                .map_err(|e| WebError::internal_server_error(format!("Invalid job ID: {}", e)))?,
                 status,
                 job_type: row.job_type,
-                created_at: row.created_at,
-                started_at: row.started_at,
-                completed_at: row.completed_at,
+                created_at: parse_sqlite_datetime(row.created_at)?.ok_or_else(|| {
+                    WebError::internal_server_error(format!(
+                        "Job {} has NULL created_at",
+                        row.id.as_deref().unwrap_or("<null>")
+                    ))
+                })?,
+                started_at: parse_sqlite_datetime(row.started_at)?,
+                completed_at: parse_sqlite_datetime(row.completed_at)?,
                 progress: row.progress as u8,
                 error: row.error,
                 metadata,
@@ -308,8 +336,8 @@ impl Storage for SqliteStorage {
 
         let mut jobs = Vec::new();
         for row in rows {
-            let metadata: HashMap<String, serde_json::Value> = serde_json::from_str(&row.metadata)
-                .map_err(|e| {
+            let metadata: HashMap<String, serde_json::Value> =
+                serde_json::from_str(row.metadata.as_deref().unwrap_or("{}")).map_err(|e| {
                     WebError::internal_server_error(format!(
                         "Failed to deserialize metadata: {}",
                         e
@@ -326,14 +354,20 @@ impl Storage for SqliteStorage {
             };
 
             let job = Job {
-                id: Uuid::parse_str(&row.id).map_err(|e| {
-                    WebError::internal_server_error(format!("Invalid job ID: {}", e))
-                })?,
+                id: Uuid::parse_str(row.id.as_deref().ok_or_else(|| {
+                    WebError::internal_server_error("Job row has NULL id".to_string())
+                })?)
+                .map_err(|e| WebError::internal_server_error(format!("Invalid job ID: {}", e)))?,
                 status,
                 job_type: row.job_type,
-                created_at: row.created_at,
-                started_at: row.started_at,
-                completed_at: row.completed_at,
+                created_at: parse_sqlite_datetime(row.created_at)?.ok_or_else(|| {
+                    WebError::internal_server_error(format!(
+                        "Job {} has NULL created_at",
+                        row.id.as_deref().unwrap_or("<null>")
+                    ))
+                })?,
+                started_at: parse_sqlite_datetime(row.started_at)?,
+                completed_at: parse_sqlite_datetime(row.completed_at)?,
                 progress: row.progress as u8,
                 error: row.error,
                 metadata,

@@ -782,8 +782,6 @@ impl TestCaseCollection {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::fs;
-    use tempfile::TempDir;
 
     #[test]
     fn test_test_case_creation() {
@@ -922,7 +920,7 @@ mod tests {
 
     #[test]
     fn test_test_case_collection_creation() {
-        let mut collection =
+        let collection =
             TestCaseCollection::new("collection-001".to_string(), "Security Tests".to_string());
 
         assert_eq!(collection.collection_id, "collection-001");

@@ -24,6 +24,12 @@ pub struct JobStorage {
     jobs: Arc<RwLock<HashMap<Uuid, Job>>>,
 }
 
+impl Default for JobStorage {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl JobStorage {
     /// Create a new job storage
     pub fn new() -> Self {
@@ -91,7 +97,7 @@ static JOB_STORAGE: OnceLock<JobStorage> = OnceLock::new();
 
 /// Get the global job storage instance
 fn get_job_storage() -> &'static JobStorage {
-    JOB_STORAGE.get_or_init(|| JobStorage::new())
+    JOB_STORAGE.get_or_init(JobStorage::new)
 }
 
 /// Build some sample jobs for demonstration (not persisted in storage to avoid test interference)
@@ -241,7 +247,7 @@ pub async fn list_jobs(
     let mut jobs = get_all_jobs_from_storage(status_filter).await;
 
     // Sort jobs by creation time (newest first)
-    jobs.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+    jobs.sort_by_key(|j| std::cmp::Reverse(j.created_at));
 
     // Apply pagination
     let offset = params.offset.unwrap_or(0);
@@ -358,10 +364,10 @@ pub async fn update_job_status(
             JobStatus::Running if job.started_at.is_none() => {
                 job.started_at = Some(Utc::now());
             }
-            JobStatus::Completed | JobStatus::Failed | JobStatus::Cancelled => {
-                if job.completed_at.is_none() {
-                    job.completed_at = Some(Utc::now());
-                }
+            JobStatus::Completed | JobStatus::Failed | JobStatus::Cancelled
+                if job.completed_at.is_none() =>
+            {
+                job.completed_at = Some(Utc::now());
             }
             _ => {}
         }

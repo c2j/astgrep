@@ -495,7 +495,7 @@ impl PreciseExpressionMatcher {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use astgrep_ast::UniversalNode;
+
     use astgrep_core::{PatternType, SemgrepPattern};
 
     // A simple mock AstNode for testing
@@ -977,16 +977,14 @@ mod tests {
     #[test]
     fn test_post_process_matches_sorts_by_confidence() {
         let matcher = PreciseExpressionMatcher::new();
-        let mut matches = Vec::new();
-
         // Create matches with different confidences
-        matches.push(PreciseMatchResult {
+        let mut matches = vec![PreciseMatchResult {
             node: Box::new(TestNode::new("low")),
             bindings: HashMap::new(),
             confidence: 50,
             match_type: MatchType::Exact,
             metadata: HashMap::new(),
-        });
+        }];
         matches.push(PreciseMatchResult {
             node: Box::new(TestNode::new("high")),
             bindings: HashMap::new(),
@@ -1012,16 +1010,14 @@ mod tests {
     #[test]
     fn test_post_process_matches_deduplicates() {
         let matcher = PreciseExpressionMatcher::new();
-        let mut matches = Vec::new();
-
         // Create two matches with the same text
-        matches.push(PreciseMatchResult {
+        let mut matches = vec![PreciseMatchResult {
             node: Box::new(TestNode::new("same")),
             bindings: HashMap::new(),
             confidence: 50,
             match_type: MatchType::Exact,
             metadata: HashMap::new(),
-        });
+        }];
         matches.push(PreciseMatchResult {
             node: Box::new(TestNode::new("same")),
             bindings: HashMap::new(),

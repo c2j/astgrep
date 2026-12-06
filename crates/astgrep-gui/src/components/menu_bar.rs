@@ -21,36 +21,36 @@ impl MenuBar {
         ui_state: &mut UiState,
     ) {
         egui::TopBottomPanel::top("menu_bar").show(ctx, |ui| {
-            egui::menu::bar(ui, |ui| {
+            egui::MenuBar::new().ui(ui, |ui| {
                 // File menu
                 ui.menu_button("File", |ui| {
                     if ui.button("📁 Open Rule...").clicked() {
                         ui_state.request_open_rule = true;
-                        ui.close_menu();
+                        ui.close_kind(egui::UiKind::Menu);
                     }
 
                     if ui.button("💾 Save Rule...").clicked() {
                         ui_state.request_save_rule = true;
-                        ui.close_menu();
+                        ui.close_kind(egui::UiKind::Menu);
                     }
 
                     ui.separator();
 
                     if ui.button("📂 Open Code...").clicked() {
                         ui_state.request_open_code = true;
-                        ui.close_menu();
+                        ui.close_kind(egui::UiKind::Menu);
                     }
 
                     if ui.button("💾 Save Code...").clicked() {
                         ui_state.request_save_code = true;
-                        ui.close_menu();
+                        ui.close_kind(egui::UiKind::Menu);
                     }
 
                     ui.separator();
 
                     if ui.button("📤 Export Results...").clicked() {
                         ui_state.request_export_results = true;
-                        ui.close_menu();
+                        ui.close_kind(egui::UiKind::Menu);
                     }
 
                     ui.separator();
@@ -64,41 +64,41 @@ impl MenuBar {
                 ui.menu_button("Edit", |ui| {
                     if ui.button("↶ Undo").clicked() {
                         ui_state.request_undo = true;
-                        ui.close_menu();
+                        ui.close_kind(egui::UiKind::Menu);
                     }
 
                     if ui.button("↷ Redo").clicked() {
                         ui_state.request_redo = true;
-                        ui.close_menu();
+                        ui.close_kind(egui::UiKind::Menu);
                     }
 
                     ui.separator();
 
                     if ui.button("✂️ Cut").clicked() {
                         ui_state.request_cut = true;
-                        ui.close_menu();
+                        ui.close_kind(egui::UiKind::Menu);
                     }
 
                     if ui.button("📋 Copy").clicked() {
                         ui_state.request_copy = true;
-                        ui.close_menu();
+                        ui.close_kind(egui::UiKind::Menu);
                     }
 
                     if ui.button("📄 Paste").clicked() {
                         ui_state.request_paste = true;
-                        ui.close_menu();
+                        ui.close_kind(egui::UiKind::Menu);
                     }
 
                     ui.separator();
 
                     if ui.button("🔍 Find...").clicked() {
                         ui_state.request_find = true;
-                        ui.close_menu();
+                        ui.close_kind(egui::UiKind::Menu);
                     }
 
                     if ui.button("🔄 Replace...").clicked() {
                         ui_state.request_replace = true;
-                        ui.close_menu();
+                        ui.close_kind(egui::UiKind::Menu);
                     }
                 });
 
@@ -106,24 +106,24 @@ impl MenuBar {
                 ui.menu_button("Analysis", |ui| {
                     if ui.button("▶️ Run Analysis").clicked() {
                         ui_state.request_run_analysis = true;
-                        ui.close_menu();
+                        ui.close_kind(egui::UiKind::Menu);
                     }
 
                     if ui.button("⏹️ Stop Analysis").clicked() {
                         ui_state.request_stop_analysis = true;
-                        ui.close_menu();
+                        ui.close_kind(egui::UiKind::Menu);
                     }
 
                     ui.separator();
 
                     if ui.button("✅ Validate Rule").clicked() {
                         ui_state.request_validate_rule = true;
-                        ui.close_menu();
+                        ui.close_kind(egui::UiKind::Menu);
                     }
 
                     if ui.button("🔧 Format Rule").clicked() {
                         ui_state.request_format_rule = true;
-                        ui.close_menu();
+                        ui.close_kind(egui::UiKind::Menu);
                     }
 
                     ui.separator();
@@ -155,7 +155,7 @@ impl MenuBar {
 
                     if ui.button("⚙️ Settings...").clicked() {
                         ui_state.show_settings = true;
-                        ui.close_menu();
+                        ui.close_kind(egui::UiKind::Menu);
                     }
                 });
 
@@ -163,24 +163,24 @@ impl MenuBar {
                 ui.menu_button("Help", |ui| {
                     if ui.button("📖 Documentation").clicked() {
                         self.open_documentation();
-                        ui.close_menu();
+                        ui.close_kind(egui::UiKind::Menu);
                     }
 
                     if ui.button("🎯 Examples").clicked() {
                         ui_state.request_load_examples = true;
-                        ui.close_menu();
+                        ui.close_kind(egui::UiKind::Menu);
                     }
 
                     if ui.button("🐛 Report Issue").clicked() {
                         self.report_issue();
-                        ui.close_menu();
+                        ui.close_kind(egui::UiKind::Menu);
                     }
 
                     ui.separator();
 
                     if ui.button("ℹ️ About").clicked() {
                         self.show_about = true;
-                        ui.close_menu();
+                        ui.close_kind(egui::UiKind::Menu);
                     }
                 });
             });
@@ -219,61 +219,11 @@ impl MenuBar {
             });
     }
 
-    fn open_rule_file(&self) {
-        // TODO: Implement file opening
-        println!("Opening rule file...");
-    }
-
-    fn save_rule_file(&self) {
-        // TODO: Implement file saving
-        println!("Saving rule file...");
-    }
-
-    fn open_code_file(&self) {
-        // TODO: Implement code file opening
-        println!("Opening code file...");
-    }
-
-    fn save_code_file(&self) {
-        // TODO: Implement code file saving
-        println!("Saving code file...");
-    }
-
-    fn export_results(&self) {
-        // TODO: Implement results export
-        println!("Exporting results...");
-    }
-
-    fn run_analysis(&self) {
-        // TODO: Trigger analysis
-        println!("Running analysis...");
-    }
-
-    fn stop_analysis(&self) {
-        // TODO: Stop analysis
-        println!("Stopping analysis...");
-    }
-
-    fn validate_rule(&self) {
-        // TODO: Validate current rule
-        println!("Validating rule...");
-    }
-
-    fn format_rule(&self) {
-        // TODO: Format current rule
-        println!("Formatting rule...");
-    }
-
     fn open_documentation(&self) {
         // TODO: Open documentation
         if let Err(e) = webbrowser::open("https://github.com/c2j/astgrep/blob/main/README.md") {
             eprintln!("Failed to open documentation: {}", e);
         }
-    }
-
-    fn load_examples(&self) {
-        // TODO: Load example rules and code
-        println!("Loading examples...");
     }
 
     fn report_issue(&self) {

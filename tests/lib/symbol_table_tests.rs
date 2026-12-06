@@ -2,7 +2,7 @@
 //!
 //! Tests for symbol management, type tracking, and scope handling.
 
-use astgrep_dataflow::symbol_table::{ScopeType, Symbol, SymbolTable, TypeInfo};
+use astgrep_dataflow::symbol_table::{ScopeType, SymbolTable, TypeInfo};
 
 #[test]
 fn test_type_info_primitive() {

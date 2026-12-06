@@ -20,7 +20,7 @@ impl SettingsPanel {
             .default_width(400.0)
             .show(ctx, |ui| {
                 egui::ScrollArea::vertical()
-                    .id_source("settings_panel_scroll")
+                    .id_salt("settings_panel_scroll")
                     .show(ui, |ui| {
                         self.show_general_settings(ui, settings);
                         ui.separator();
@@ -61,7 +61,7 @@ impl SettingsPanel {
 
         ui.horizontal(|ui| {
             ui.label("Default Language:");
-            egui::ComboBox::from_id_source("default_language")
+            egui::ComboBox::from_id_salt("default_language")
                 .selected_text(format!("{:?}", settings.selected_language))
                 .show_ui(ui, |ui| {
                     ui.selectable_value(

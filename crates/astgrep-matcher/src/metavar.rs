@@ -300,7 +300,7 @@ pub mod utils {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use astgrep_ast::{AstBuilder, NodeType};
+    use astgrep_ast::AstBuilder;
 
     #[test]
     fn test_metavar_binding_creation() {
