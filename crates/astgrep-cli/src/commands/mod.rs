@@ -9,6 +9,7 @@ pub mod list;
 pub mod migrate;
 pub mod migrate_scripts;
 pub mod migrate_test_cases;
+pub(crate) mod rule_parse;
 pub mod update;
 pub mod validate;
 pub mod validate_enhanced;

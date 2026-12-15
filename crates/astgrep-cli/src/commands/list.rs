@@ -2,7 +2,7 @@
 
 use crate::OutputFormatCli;
 use anyhow::Result;
-use astgrep_rules::{Rule, RuleParser};
+use astgrep_rules::Rule;
 use std::path::PathBuf;
 use tracing::{info, warn};
 
@@ -69,13 +69,22 @@ async fn load_rules_from_directory(dir: &PathBuf) -> Result<RuleListing> {
 
 fn load_rules_from_file(path: &PathBuf, listing: &mut RuleListing) {
     match std::fs::read_to_string(path) {
-        Ok(content) => {
-            let parser = RuleParser::strict();
-            match parser.parse_yaml(&content) {
-                Ok(rules) => listing.rules.extend(rules),
-                Err(e) => listing.errors.push(format!("{}: {}", path.display(), e)),
+        Ok(content) => match crate::commands::rule_parse::parse_rule_entries(&content) {
+            Ok(entries) => {
+                for entry in entries {
+                    match entry.result {
+                        Ok(rule) => listing.rules.push(rule),
+                        Err(e) => listing.errors.push(format!(
+                            "{}: rule #{} failed to parse: {}",
+                            path.display(),
+                            entry.index,
+                            e
+                        )),
+                    }
+                }
             }
-        }
+            Err(e) => listing.errors.push(format!("{}: {}", path.display(), e)),
+        },
         Err(e) => listing
             .errors
             .push(format!("{}: failed to read file: {}", path.display(), e)),
@@ -399,5 +408,36 @@ rules:
         assert_eq!(listing.rules[0].id, "real-rule-id-001");
         assert_eq!(listing.errors.len(), 1);
         assert!(listing.errors[0].contains("bad.yml"));
+    }
+
+    #[tokio::test]
+    async fn test_load_rules_mixed_file_keeps_valid_rules() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let rule_file = temp_dir.path().join("mixed.yml");
+        std::fs::write(
+            &rule_file,
+            r#"
+rules:
+  - id: good-rule
+    name: Good Rule
+    message: A valid rule
+    severity: ERROR
+    languages: [java]
+    patterns:
+      - pattern: "foo()"
+  - id: bad-rule
+    name: Bad Rule
+    severity: NOT_A_SEVERITY
+    languages: [java]
+"#,
+        )
+        .unwrap();
+
+        let listing = load_rules_from_directory(&rule_file).await.unwrap();
+
+        assert_eq!(listing.rules.len(), 1);
+        assert_eq!(listing.rules[0].id, "good-rule");
+        assert_eq!(listing.errors.len(), 1);
+        assert!(listing.errors[0].contains("mixed.yml"));
     }
 }

@@ -148,6 +148,7 @@ async fn validate_rule_file(
 
     // Check if file exists
     if !rule_file.exists() {
+        result.invalid_rules += 1;
         result
             .errors
             .push(format!("File does not exist: {}", rule_file.display()));
@@ -167,32 +168,48 @@ async fn validate_rule_file(
         Ok(content) => {
             let load_time = load_start.elapsed();
 
-            // Parse the rule file with the real YAML rule parser
-            let parser = astgrep_rules::RuleParser::strict();
-            match parser.parse_yaml(&content) {
-                Ok(rules) => {
-                    result.total_rules = rules.len();
+            // Parse each declared rule independently (same skip-on-error
+            // semantics as the analyze command's RuleEngine loader), then
+            // validate every successfully parsed rule.
+            match crate::commands::rule_parse::parse_rule_entries(&content) {
+                Ok(entries) => {
+                    result.total_rules = entries.len();
 
-                    // Validate each parsed rule individually
                     let validator = astgrep_rules::RuleValidator::new();
-                    for rule in &rules {
-                        match validator.validate_rule(rule) {
-                            Ok(()) => result.valid_rules += 1,
+                    let mut parsed_rules = Vec::new();
+                    for entry in entries {
+                        match entry.result {
+                            Ok(rule) => {
+                                match validator.validate_rule(&rule) {
+                                    Ok(()) => result.valid_rules += 1,
+                                    Err(e) => {
+                                        result.invalid_rules += 1;
+                                        result.errors.push(format!(
+                                            "Rule '{}' failed validation: {}",
+                                            rule.id, e
+                                        ));
+                                    }
+                                }
+                                parsed_rules.push(rule);
+                            }
                             Err(e) => {
                                 result.invalid_rules += 1;
                                 result
                                     .errors
-                                    .push(format!("Rule '{}' failed validation: {}", rule.id, e));
+                                    .push(format!("Rule #{} failed to parse: {}", entry.index, e));
                             }
                         }
                     }
 
                     if check_performance {
-                        let avg_complexity = if rules.is_empty() {
+                        let avg_complexity = if parsed_rules.is_empty() {
                             0.0
                         } else {
-                            rules.iter().map(|r| r.patterns.len() as f64).sum::<f64>()
-                                / rules.len() as f64
+                            parsed_rules
+                                .iter()
+                                .map(|r| r.patterns.len() as f64)
+                                .sum::<f64>()
+                                / parsed_rules.len() as f64
                         };
                         result.performance_metrics = Some(PerformanceMetrics {
                             load_time_ms: load_time.as_millis() as u64,
@@ -208,6 +225,7 @@ async fn validate_rule_file(
             }
         }
         Err(e) => {
+            result.invalid_rules += 1;
             result.errors.push(format!("Failed to read file: {}", e));
         }
     }
@@ -586,5 +604,57 @@ rules:
         assert_eq!(results[0].valid_rules, 0);
         assert_eq!(results[0].invalid_rules, 1);
         assert!(!results[0].is_valid);
+    }
+
+    #[tokio::test]
+    async fn test_validate_collect_mixed_file_counts_each_rule() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let rule_file = temp_dir.path().join("mixed.yml");
+        std::fs::write(
+            &rule_file,
+            r#"
+rules:
+  - id: good-rule
+    name: Good Rule
+    message: A valid rule
+    severity: ERROR
+    languages: [java]
+    patterns:
+      - pattern: "foo()"
+  - id: bad-rule
+    name: Bad Rule
+    severity: NOT_A_SEVERITY
+    languages: [java]
+"#,
+        )
+        .unwrap();
+
+        let results = validate_collect(vec![rule_file], None, false)
+            .await
+            .unwrap();
+
+        assert_eq!(results.len(), 1);
+        assert_eq!(results[0].total_rules, 2);
+        assert_eq!(results[0].valid_rules, 1);
+        assert_eq!(results[0].invalid_rules, 1);
+        assert!(!results[0].is_valid);
+        assert_eq!(results[0].errors.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn test_validate_collect_missing_file_is_invalid() {
+        let results = validate_collect(
+            vec![PathBuf::from("/nonexistent/definitely-missing-rules.yml")],
+            None,
+            false,
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(results.len(), 1);
+        assert_eq!(results[0].total_rules, 0);
+        assert_eq!(results[0].invalid_rules, 1);
+        assert!(!results[0].is_valid);
+        assert!(!results[0].errors.is_empty());
     }
 }
