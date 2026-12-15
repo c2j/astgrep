@@ -68,12 +68,21 @@ async fn load_rules_from_directory(dir: &PathBuf) -> Result<RuleListing> {
 }
 
 fn load_rules_from_file(path: &PathBuf, listing: &mut RuleListing) {
+    let validator = astgrep_rules::RuleValidator::new();
     match std::fs::read_to_string(path) {
         Ok(content) => match crate::commands::rule_parse::parse_rule_entries(&content) {
             Ok(entries) => {
                 for entry in entries {
                     match entry.result {
-                        Ok(rule) => listing.rules.push(rule),
+                        Ok(rule) => match validator.validate_rule(&rule) {
+                            Ok(()) => listing.rules.push(rule),
+                            Err(e) => listing.errors.push(format!(
+                                "{}: rule '{}' failed validation: {}",
+                                path.display(),
+                                rule.id,
+                                e
+                            )),
+                        },
                         Err(e) => listing.errors.push(format!(
                             "{}: rule #{} failed to parse: {}",
                             path.display(),
@@ -439,5 +448,39 @@ rules:
         assert_eq!(listing.rules[0].id, "good-rule");
         assert_eq!(listing.errors.len(), 1);
         assert!(listing.errors[0].contains("mixed.yml"));
+    }
+
+    #[tokio::test]
+    async fn test_load_rules_excludes_validation_failures() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let rule_file = temp_dir.path().join("invalid-id.yml");
+        std::fs::write(
+            &rule_file,
+            r#"
+rules:
+  - id: good-rule
+    name: Good Rule
+    message: A valid rule
+    severity: ERROR
+    languages: [java]
+    patterns:
+      - pattern: "foo()"
+  - id: "bad id!"
+    name: Bad Id Rule
+    message: Parses but fails validation
+    severity: ERROR
+    languages: [java]
+    patterns:
+      - pattern: "baz()"
+"#,
+        )
+        .unwrap();
+
+        let listing = load_rules_from_directory(&rule_file).await.unwrap();
+
+        assert_eq!(listing.rules.len(), 1);
+        assert_eq!(listing.rules[0].id, "good-rule");
+        assert_eq!(listing.errors.len(), 1);
+        assert!(listing.errors[0].contains("bad id!"));
     }
 }

@@ -81,6 +81,25 @@ rules:
     languages: [java]
 "#;
 
+// Second rule parses fine but fails RuleValidator (id contains illegal chars).
+const VALIDATION_INVALID_RULES: &str = r#"
+rules:
+  - id: cli-test-good-rule-v2
+    name: CLI Test Good Rule V2
+    message: A valid rule
+    severity: ERROR
+    languages: [java]
+    patterns:
+      - pattern: "foo()"
+  - id: "bad id!"
+    name: Bad Id Rule
+    message: Parses but fails validation
+    severity: ERROR
+    languages: [java]
+    patterns:
+      - pattern: "baz()"
+"#;
+
 fn setup_case(dir: &Path, rules_yaml: &str) -> (PathBuf, PathBuf) {
     let rules_dir = dir.join("rules");
     std::fs::create_dir_all(&rules_dir).unwrap();
@@ -178,6 +197,57 @@ fn test_mixed_file_counts_match_analyze_loaded_rules() {
     assert_eq!(validate_total, 2);
     assert_eq!(validate_valid, rules_executed);
     assert_eq!(validate_invalid, 1);
+}
+
+/// Regression for review: a rule that parses but fails validation must be
+/// skipped by analyze (rules_executed counts only runnable rules), excluded
+/// from list output, and counted as invalid by validate.
+#[test]
+fn test_validation_invalid_rule_consistent_across_commands() {
+    let temp_dir = tempfile::tempdir().unwrap();
+    let (rules_dir, target) = setup_case(temp_dir.path(), VALIDATION_INVALID_RULES);
+
+    let rules_dir_s = rules_dir.to_string_lossy().to_string();
+    let target_s = target.to_string_lossy().to_string();
+
+    let analyze_out = run_cli(&[
+        "analyze",
+        &target_s,
+        "--rules",
+        &rules_dir_s,
+        "--metrics",
+        "-f",
+        "json",
+    ]);
+    let analyze_json = json_body(&analyze_out);
+    let rules_executed = analyze_json["summary"]["rules_executed"]
+        .as_u64()
+        .expect("rules_executed missing") as usize;
+
+    let list_out = run_cli(&["list", "--rules", &rules_dir_s, "-f", "json"]);
+    let list_json = json_body(&list_out);
+    let list_total = list_json["total_rules"].as_u64().unwrap() as usize;
+    let list_errors = list_json["errors"].as_array().unwrap().len();
+
+    let validate_out = run_cli(&["validate", &rules_dir_s, "-f", "json"]);
+    assert!(
+        !validate_out.status.success(),
+        "validate should exit non-zero when a rule fails validation"
+    );
+    let validate_json = parse_json_output(&validate_out);
+    let summary = &validate_json["summary"];
+    let validate_total = summary["total_rules"].as_u64().unwrap() as usize;
+    let validate_valid = summary["valid_rules"].as_u64().unwrap() as usize;
+    let validate_invalid = summary["invalid_rules"].as_u64().unwrap() as usize;
+
+    assert_eq!(rules_executed, 1, "analyze should run only the valid rule");
+    assert_eq!(list_total, rules_executed);
+    assert_eq!(list_errors, 1, "list should report the invalid rule");
+    assert_eq!(validate_total, 2);
+    assert_eq!(validate_valid, rules_executed);
+    assert_eq!(validate_invalid, 1);
+    // Invariant: total == valid + invalid
+    assert_eq!(validate_valid + validate_invalid, validate_total);
 }
 
 #[test]

@@ -51,7 +51,7 @@ pub async fn validate_collect(
                 let file_result = validate_rule_file(&rule_file, &language, performance).await?;
                 results.push(ValidationResult {
                     file_path: file_result.file_path,
-                    is_valid: file_result.invalid_rules == 0,
+                    is_valid: file_result.invalid_rules == 0 && file_result.errors.is_empty(),
                     total_rules: file_result.total_rules,
                     valid_rules: file_result.valid_rules,
                     invalid_rules: file_result.invalid_rules,
@@ -63,7 +63,7 @@ pub async fn validate_collect(
             let file_result = validate_rule_file(rule_path, &language, performance).await?;
             results.push(ValidationResult {
                 file_path: file_result.file_path,
-                is_valid: file_result.invalid_rules == 0,
+                is_valid: file_result.invalid_rules == 0 && file_result.errors.is_empty(),
                 total_rules: file_result.total_rules,
                 valid_rules: file_result.valid_rules,
                 invalid_rules: file_result.invalid_rules,
@@ -124,7 +124,8 @@ pub async fn run_enhanced(
     println!("{}", output);
 
     // Exit with error code if validation failed
-    if invalid_rules > 0 {
+    let has_file_errors = validation_results.iter().any(|r| !r.errors.is_empty());
+    if invalid_rules > 0 || has_file_errors {
         std::process::exit(1);
     }
 
@@ -148,7 +149,6 @@ async fn validate_rule_file(
 
     // Check if file exists
     if !rule_file.exists() {
-        result.invalid_rules += 1;
         result
             .errors
             .push(format!("File does not exist: {}", rule_file.display()));
@@ -219,13 +219,11 @@ async fn validate_rule_file(
                     }
                 }
                 Err(e) => {
-                    result.invalid_rules += 1;
                     result.errors.push(format!("Invalid rules file: {}", e));
                 }
             }
         }
         Err(e) => {
-            result.invalid_rules += 1;
             result.errors.push(format!("Failed to read file: {}", e));
         }
     }
@@ -333,6 +331,7 @@ fn generate_json_validation_output(
             "invalid_rules": invalid_rules,
             "validation_time_ms": total_time.as_millis(),
             "success": invalid_rules == 0
+                && results.iter().all(|r| r.errors.is_empty())
         },
         "files": results.iter().map(|result| {
             json!({
@@ -362,7 +361,8 @@ fn generate_text_validation_output(
     output.push_str("=== astgrep Rule Validation Results ===\n\n");
 
     // Summary
-    if invalid_rules == 0 {
+    let has_errors = results.iter().any(|r| !r.errors.is_empty());
+    if invalid_rules == 0 && !has_errors {
         output.push_str("✅ All rules are valid!\n\n");
     } else {
         output.push_str(&format!(
@@ -431,11 +431,16 @@ fn generate_markdown_validation_output(
     output.push_str("# Rule Validation Report\n\n");
 
     // Summary
-    let status_emoji = if invalid_rules == 0 { "✅" } else { "❌" };
+    let has_errors = results.iter().any(|r| !r.errors.is_empty());
+    let status_emoji = if invalid_rules == 0 && !has_errors {
+        "✅"
+    } else {
+        "❌"
+    };
     output.push_str(&format!(
         "{} **Validation Status:** {}\n\n",
         status_emoji,
-        if invalid_rules == 0 {
+        if invalid_rules == 0 && !has_errors {
             "PASSED"
         } else {
             "FAILED"
@@ -573,7 +578,9 @@ rules:
 
         assert_eq!(results.len(), 1);
         assert_eq!(results[0].total_rules, 0);
-        assert!(results[0].invalid_rules > 0);
+        assert_eq!(results[0].valid_rules, 0);
+        assert_eq!(results[0].invalid_rules, 0);
+        // File-level errors keep total == valid + invalid but still fail
         assert!(!results[0].is_valid);
         assert!(!results[0].errors.is_empty());
     }
@@ -653,7 +660,8 @@ rules:
 
         assert_eq!(results.len(), 1);
         assert_eq!(results[0].total_rules, 0);
-        assert_eq!(results[0].invalid_rules, 1);
+        assert_eq!(results[0].valid_rules, 0);
+        assert_eq!(results[0].invalid_rules, 0);
         assert!(!results[0].is_valid);
         assert!(!results[0].errors.is_empty());
     }
