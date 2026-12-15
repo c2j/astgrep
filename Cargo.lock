@@ -340,7 +340,7 @@ dependencies = [
 
 [[package]]
 name = "astgrep-cli"
-version = "0.4.8"
+version = "0.4.14"
 dependencies = [
  "anyhow",
  "astgrep-ast",

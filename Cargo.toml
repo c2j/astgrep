@@ -44,6 +44,9 @@ tokio.workspace = true
 
 
 
+[workspace.package]
+version = "0.4.14"
+
 [workspace.dependencies]
 # Core dependencies
 serde = { version = "1.0", features = ["derive"] }

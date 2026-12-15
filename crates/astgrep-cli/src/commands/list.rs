@@ -2,10 +2,16 @@
 
 use crate::OutputFormatCli;
 use anyhow::Result;
-use astgrep_core::{Confidence, Language, Severity};
-use astgrep_rules::Rule;
+use astgrep_rules::{Rule, RuleParser};
 use std::path::PathBuf;
 use tracing::{info, warn};
+
+/// Result of scanning a rules path: parsed rules plus per-file load errors.
+#[derive(Debug, Default)]
+pub struct RuleListing {
+    pub rules: Vec<Rule>,
+    pub errors: Vec<String>,
+}
 
 /// List available rules and their information
 pub async fn run(
@@ -20,55 +26,63 @@ pub async fn run(
     info!("Scanning rules from: {}", rules_path.display());
 
     // Load all rules from the directory
-    let rules = load_rules_from_directory(&rules_path).await?;
+    let listing = load_rules_from_directory(&rules_path).await?;
 
-    if rules.is_empty() {
+    if listing.rules.is_empty() && listing.errors.is_empty() {
         warn!("No rules found in {}", rules_path.display());
         return Ok(());
     }
 
     // Apply filters
-    let filtered_rules = apply_filters(&rules, &language_filter, &category_filter);
+    let filtered_rules = apply_filters(&listing.rules, &language_filter, &category_filter);
 
     // Generate output
     let output = match format {
-        OutputFormatCli::Table => generate_table_output(&filtered_rules, detailed),
-        OutputFormatCli::Json => generate_json_output(&filtered_rules, detailed)?,
-        OutputFormatCli::Markdown => generate_markdown_output(&filtered_rules, detailed),
-        OutputFormatCli::Text => generate_text_output(&filtered_rules, detailed),
-        _ => generate_table_output(&filtered_rules, detailed),
+        OutputFormatCli::Table => generate_table_output(&filtered_rules, &listing.errors, detailed),
+        OutputFormatCli::Json => generate_json_output(&filtered_rules, &listing.errors, detailed)?,
+        OutputFormatCli::Markdown => {
+            generate_markdown_output(&filtered_rules, &listing.errors, detailed)
+        }
+        OutputFormatCli::Text => generate_text_output(&filtered_rules, &listing.errors, detailed),
+        _ => generate_table_output(&filtered_rules, &listing.errors, detailed),
     };
 
     println!("{}", output);
     Ok(())
 }
 
-async fn load_rules_from_directory(dir: &PathBuf) -> Result<Vec<Rule>> {
-    let mut rules = Vec::new();
+async fn load_rules_from_directory(dir: &PathBuf) -> Result<RuleListing> {
+    let mut listing = RuleListing::default();
 
     if !dir.exists() {
-        return Ok(rules);
+        return Ok(listing);
     }
 
     if dir.is_file() {
-        // Single rule file - create a demo rule
-        rules.push(Rule::new(
-            "demo-rule-001".to_string(),
-            "Demo Rule".to_string(),
-            "A demonstration rule for testing".to_string(),
-            Severity::Warning,
-            Confidence::High,
-            vec![Language::JavaScript],
-        ));
+        load_rules_from_file(dir, &mut listing);
     } else {
-        // Directory of rule files
-        load_rules_recursively(dir, &mut rules)?;
+        load_rules_recursively(dir, &mut listing)?;
     }
 
-    Ok(rules)
+    Ok(listing)
 }
 
-fn load_rules_recursively(dir: &PathBuf, rules: &mut Vec<Rule>) -> Result<()> {
+fn load_rules_from_file(path: &PathBuf, listing: &mut RuleListing) {
+    match std::fs::read_to_string(path) {
+        Ok(content) => {
+            let parser = RuleParser::strict();
+            match parser.parse_yaml(&content) {
+                Ok(rules) => listing.rules.extend(rules),
+                Err(e) => listing.errors.push(format!("{}: {}", path.display(), e)),
+            }
+        }
+        Err(e) => listing
+            .errors
+            .push(format!("{}: failed to read file: {}", path.display(), e)),
+    }
+}
+
+fn load_rules_recursively(dir: &PathBuf, listing: &mut RuleListing) -> Result<()> {
     use std::fs;
 
     for entry in fs::read_dir(dir)? {
@@ -76,20 +90,9 @@ fn load_rules_recursively(dir: &PathBuf, rules: &mut Vec<Rule>) -> Result<()> {
         let path = entry.path();
 
         if path.is_dir() {
-            load_rules_recursively(&path, rules)?;
+            load_rules_recursively(&path, listing)?;
         } else if is_rule_file(&path) {
-            // Create a demo rule for each YAML file found
-            rules.push(Rule::new(
-                format!("rule-{}", rules.len() + 1),
-                format!(
-                    "Rule from {}",
-                    path.file_name().unwrap_or_default().to_string_lossy()
-                ),
-                format!("Rule loaded from {}", path.display()),
-                Severity::Warning,
-                Confidence::Medium,
-                vec![Language::JavaScript],
-            ));
+            load_rules_from_file(&path, listing);
         }
     }
 
@@ -116,10 +119,7 @@ fn apply_filters<'a>(
             if let Some(ref lang) = language_filter {
                 let lang_lower = lang.to_lowercase();
                 let matches_name = rule.name.to_lowercase().contains(&lang_lower);
-                let matches_lang = rule
-                    .languages
-                    .iter()
-                    .any(|l| format!("{:?}", l).to_lowercase() == lang_lower);
+                let matches_lang = rule.languages.iter().any(|l| l.as_str() == lang_lower);
                 if !matches_name && !matches_lang {
                     return false;
                 }
@@ -140,67 +140,78 @@ fn apply_filters<'a>(
         .collect()
 }
 
-fn generate_table_output(rules: &[&Rule], detailed: bool) -> String {
+fn format_languages(rule: &Rule) -> String {
+    rule.languages
+        .iter()
+        .map(|l| l.as_str())
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+fn generate_table_output(rules: &[&Rule], errors: &[String], detailed: bool) -> String {
     let mut output = String::new();
 
     output.push_str(&format!("Found {} rule(s):\n\n", rules.len()));
 
     if detailed {
-        output.push_str("┌─────────────────────┬─────────────────────┬─────────────────────────────────────────────────────────────┐\n");
-        output.push_str("│ ID                  │ Name                │ Description                                                     │\n");
-        output.push_str("├─────────────────────┼─────────────────────┼─────────────────────────────────────────────────────────────┤\n");
+        output.push_str("┌─────────────────────┬─────────────────────┬──────────────┬─────────────────────┬─────────────────────────────────────────────────────────────┐\n");
+        output.push_str("│ ID                  │ Name                │ Severity     │ Languages           │ Description                                                     │\n");
+        output.push_str("├─────────────────────┼─────────────────────┼──────────────┼─────────────────────┼─────────────────────────────────────────────────────────────┤\n");
 
         for rule in rules {
             output.push_str(&format!(
-                "│ {:<19} │ {:<19} │ {:<63} │\n",
+                "│ {:<19} │ {:<19} │ {:<12} │ {:<19} │ {:<63} │\n",
                 truncate_text(&rule.id, 19),
                 truncate_text(&rule.name, 19),
+                truncate_text(rule.severity.as_str(), 12),
+                truncate_text(&format_languages(rule), 19),
                 truncate_text(&rule.description, 63)
             ));
         }
 
-        output.push_str("└─────────────────────┴─────────────────────┴─────────────────────────────────────────────────────────────┘\n");
+        output.push_str("└─────────────────────┴─────────────────────┴──────────────┴─────────────────────┴─────────────────────────────────────────────────────────────┘\n");
     } else {
         for (i, rule) in rules.iter().enumerate() {
             output.push_str(&format!("{}. {} ({})\n", i + 1, rule.name, rule.id));
+            output.push_str(&format!(
+                "   Severity: {} | Languages: {}\n",
+                rule.severity.as_str(),
+                format_languages(rule)
+            ));
             output.push_str(&format!("   Description: {}\n\n", rule.description));
         }
     }
 
+    append_errors(&mut output, errors);
     output
 }
 
-fn generate_json_output(rules: &[&Rule], detailed: bool) -> Result<String> {
+fn generate_json_output(rules: &[&Rule], errors: &[String], _detailed: bool) -> Result<String> {
     use serde_json::json;
 
     let rules_json: Vec<serde_json::Value> = rules
         .iter()
         .map(|rule| {
-            if detailed {
-                json!({
-                    "id": rule.id,
-                    "name": rule.name,
-                    "description": rule.description,
-                })
-            } else {
-                json!({
-                    "id": rule.id,
-                    "name": rule.name,
-                    "description": rule.description,
-                })
-            }
+            json!({
+                "id": rule.id,
+                "name": rule.name,
+                "description": rule.description,
+                "severity": rule.severity.as_str(),
+                "languages": rule.languages.iter().map(|l| l.as_str()).collect::<Vec<_>>(),
+            })
         })
         .collect();
 
     let output = json!({
         "total_rules": rules.len(),
-        "rules": rules_json
+        "rules": rules_json,
+        "errors": errors,
     });
 
     Ok(serde_json::to_string_pretty(&output)?)
 }
 
-fn generate_markdown_output(rules: &[&Rule], detailed: bool) -> String {
+fn generate_markdown_output(rules: &[&Rule], errors: &[String], detailed: bool) -> String {
     let mut output = String::new();
 
     output.push_str(&format!("# Available Rules ({} total)\n\n", rules.len()));
@@ -208,6 +219,8 @@ fn generate_markdown_output(rules: &[&Rule], detailed: bool) -> String {
     for rule in rules {
         output.push_str(&format!("## {}\n\n", rule.name));
         output.push_str(&format!("- **ID:** `{}`\n", rule.id));
+        output.push_str(&format!("- **Severity:** {}\n", rule.severity.as_str()));
+        output.push_str(&format!("- **Languages:** {}\n", format_languages(rule)));
         output.push_str(&format!("- **Description:** {}\n", rule.description));
 
         if detailed {
@@ -218,16 +231,29 @@ fn generate_markdown_output(rules: &[&Rule], detailed: bool) -> String {
         output.push('\n');
     }
 
+    if !errors.is_empty() {
+        output.push_str("## Errors\n\n");
+        for error in errors {
+            output.push_str(&format!("- ❌ {}\n", error));
+        }
+        output.push('\n');
+    }
+
     output
 }
 
-fn generate_text_output(rules: &[&Rule], detailed: bool) -> String {
+fn generate_text_output(rules: &[&Rule], errors: &[String], detailed: bool) -> String {
     let mut output = String::new();
 
     output.push_str(&format!("Found {} rule(s):\n\n", rules.len()));
 
     for (i, rule) in rules.iter().enumerate() {
         output.push_str(&format!("{}. {} ({})\n", i + 1, rule.name, rule.id));
+        output.push_str(&format!(
+            "   Severity: {} | Languages: {}\n",
+            rule.severity.as_str(),
+            format_languages(rule)
+        ));
         output.push_str(&format!("   Description: {}\n", rule.description));
 
         if detailed {
@@ -238,7 +264,19 @@ fn generate_text_output(rules: &[&Rule], detailed: bool) -> String {
         output.push('\n');
     }
 
+    append_errors(&mut output, errors);
     output
+}
+
+fn append_errors(output: &mut String, errors: &[String]) {
+    if errors.is_empty() {
+        return;
+    }
+
+    output.push_str(&format!("Errors ({}):\n", errors.len()));
+    for error in errors {
+        output.push_str(&format!("  - {}\n", error));
+    }
 }
 
 fn truncate_text(text: &str, max_len: usize) -> String {
@@ -253,6 +291,18 @@ fn truncate_text(text: &str, max_len: usize) -> String {
 mod tests {
     use super::*;
     use astgrep_core::{Confidence, Language, Severity};
+
+    const REAL_RULE_YAML: &str = r#"
+rules:
+  - id: real-rule-id-001
+    name: Real Rule Name
+    message: Detects something real
+    severity: ERROR
+    confidence: HIGH
+    languages: [java, python]
+    patterns:
+      - pattern: "dangerous()"
+"#;
 
     fn create_test_rule() -> Rule {
         Rule::new(
@@ -296,5 +346,58 @@ mod tests {
     fn test_truncate_text() {
         assert_eq!(truncate_text("short", 10), "short");
         assert_eq!(truncate_text("this is a very long text", 10), "this is...");
+    }
+
+    #[tokio::test]
+    async fn test_load_rules_from_directory_parses_real_rule_ids() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        std::fs::write(temp_dir.path().join("real.yml"), REAL_RULE_YAML).unwrap();
+
+        let listing = load_rules_from_directory(&temp_dir.path().to_path_buf())
+            .await
+            .unwrap();
+
+        assert!(listing.errors.is_empty());
+        assert_eq!(listing.rules.len(), 1);
+        assert_eq!(listing.rules[0].id, "real-rule-id-001");
+        assert_eq!(listing.rules[0].name, "Real Rule Name");
+        assert_eq!(listing.rules[0].severity, Severity::Error);
+        assert_eq!(
+            listing.rules[0].languages,
+            vec![Language::Java, Language::Python]
+        );
+    }
+
+    #[tokio::test]
+    async fn test_load_rules_from_single_file() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let rule_file = temp_dir.path().join("single.yml");
+        std::fs::write(&rule_file, REAL_RULE_YAML).unwrap();
+
+        let listing = load_rules_from_directory(&rule_file).await.unwrap();
+
+        assert!(listing.errors.is_empty());
+        assert_eq!(listing.rules.len(), 1);
+        assert_eq!(listing.rules[0].id, "real-rule-id-001");
+    }
+
+    #[tokio::test]
+    async fn test_load_rules_reports_unparseable_files() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        std::fs::write(temp_dir.path().join("good.yml"), REAL_RULE_YAML).unwrap();
+        std::fs::write(
+            temp_dir.path().join("bad.yml"),
+            "rules:\n  - id: broken\n    severity: NOT_A_SEVERITY\n    languages: [java]\n",
+        )
+        .unwrap();
+
+        let listing = load_rules_from_directory(&temp_dir.path().to_path_buf())
+            .await
+            .unwrap();
+
+        assert_eq!(listing.rules.len(), 1);
+        assert_eq!(listing.rules[0].id, "real-rule-id-001");
+        assert_eq!(listing.errors.len(), 1);
+        assert!(listing.errors[0].contains("bad.yml"));
     }
 }
