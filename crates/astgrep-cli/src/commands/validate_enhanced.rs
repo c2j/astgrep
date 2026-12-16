@@ -51,7 +51,7 @@ pub async fn validate_collect(
                 let file_result = validate_rule_file(&rule_file, &language, performance).await?;
                 results.push(ValidationResult {
                     file_path: file_result.file_path,
-                    is_valid: file_result.invalid_rules == 0,
+                    is_valid: file_result.invalid_rules == 0 && file_result.errors.is_empty(),
                     total_rules: file_result.total_rules,
                     valid_rules: file_result.valid_rules,
                     invalid_rules: file_result.invalid_rules,
@@ -63,7 +63,7 @@ pub async fn validate_collect(
             let file_result = validate_rule_file(rule_path, &language, performance).await?;
             results.push(ValidationResult {
                 file_path: file_result.file_path,
-                is_valid: file_result.invalid_rules == 0,
+                is_valid: file_result.invalid_rules == 0 && file_result.errors.is_empty(),
                 total_rules: file_result.total_rules,
                 valid_rules: file_result.valid_rules,
                 invalid_rules: file_result.invalid_rules,
@@ -124,7 +124,8 @@ pub async fn run_enhanced(
     println!("{}", output);
 
     // Exit with error code if validation failed
-    if invalid_rules > 0 {
+    let has_file_errors = validation_results.iter().any(|r| !r.errors.is_empty());
+    if invalid_rules > 0 || has_file_errors {
         std::process::exit(1);
     }
 
@@ -167,23 +168,58 @@ async fn validate_rule_file(
         Ok(content) => {
             let load_time = load_start.elapsed();
 
-            // Simple validation - check if it's valid YAML
-            match serde_yaml::from_str::<serde_yaml::Value>(&content) {
-                Ok(_) => {
-                    result.total_rules = 1; // Simplified
-                    result.valid_rules = 1;
+            // Parse each declared rule independently (same skip-on-error
+            // semantics as the analyze command's RuleEngine loader), then
+            // validate every successfully parsed rule.
+            match crate::commands::rule_parse::parse_rule_entries(&content) {
+                Ok(entries) => {
+                    result.total_rules = entries.len();
+
+                    let validator = astgrep_rules::RuleValidator::new();
+                    let mut parsed_rules = Vec::new();
+                    for entry in entries {
+                        match entry.result {
+                            Ok(rule) => {
+                                match validator.validate_rule(&rule) {
+                                    Ok(()) => result.valid_rules += 1,
+                                    Err(e) => {
+                                        result.invalid_rules += 1;
+                                        result.errors.push(format!(
+                                            "Rule '{}' failed validation: {}",
+                                            rule.id, e
+                                        ));
+                                    }
+                                }
+                                parsed_rules.push(rule);
+                            }
+                            Err(e) => {
+                                result.invalid_rules += 1;
+                                result
+                                    .errors
+                                    .push(format!("Rule #{} failed to parse: {}", entry.index, e));
+                            }
+                        }
+                    }
 
                     if check_performance {
+                        let avg_complexity = if parsed_rules.is_empty() {
+                            0.0
+                        } else {
+                            parsed_rules
+                                .iter()
+                                .map(|r| r.patterns.len() as f64)
+                                .sum::<f64>()
+                                / parsed_rules.len() as f64
+                        };
                         result.performance_metrics = Some(PerformanceMetrics {
                             load_time_ms: load_time.as_millis() as u64,
-                            average_rule_complexity: 1.0,
+                            average_rule_complexity: avg_complexity,
                             memory_usage_estimate: content.len() as u64,
                         });
                     }
                 }
                 Err(e) => {
-                    result.invalid_rules = 1;
-                    result.errors.push(format!("Invalid YAML: {}", e));
+                    result.errors.push(format!("Invalid rules file: {}", e));
                 }
             }
         }
@@ -295,6 +331,7 @@ fn generate_json_validation_output(
             "invalid_rules": invalid_rules,
             "validation_time_ms": total_time.as_millis(),
             "success": invalid_rules == 0
+                && results.iter().all(|r| r.errors.is_empty())
         },
         "files": results.iter().map(|result| {
             json!({
@@ -324,7 +361,8 @@ fn generate_text_validation_output(
     output.push_str("=== astgrep Rule Validation Results ===\n\n");
 
     // Summary
-    if invalid_rules == 0 {
+    let has_errors = results.iter().any(|r| !r.errors.is_empty());
+    if invalid_rules == 0 && !has_errors {
         output.push_str("✅ All rules are valid!\n\n");
     } else {
         output.push_str(&format!(
@@ -393,11 +431,16 @@ fn generate_markdown_validation_output(
     output.push_str("# Rule Validation Report\n\n");
 
     // Summary
-    let status_emoji = if invalid_rules == 0 { "✅" } else { "❌" };
+    let has_errors = results.iter().any(|r| !r.errors.is_empty());
+    let status_emoji = if invalid_rules == 0 && !has_errors {
+        "✅"
+    } else {
+        "❌"
+    };
     output.push_str(&format!(
         "{} **Validation Status:** {}\n\n",
         status_emoji,
-        if invalid_rules == 0 {
+        if invalid_rules == 0 && !has_errors {
             "PASSED"
         } else {
             "FAILED"
@@ -473,6 +516,24 @@ struct PerformanceMetrics {
 mod tests {
     use super::*;
 
+    const TWO_RULES_YAML: &str = r#"
+rules:
+  - id: test-rule-one
+    name: Test Rule One
+    message: First test rule
+    severity: ERROR
+    languages: [java]
+    patterns:
+      - pattern: "foo()"
+  - id: test-rule-two
+    name: Test Rule Two
+    message: Second test rule
+    severity: WARNING
+    languages: [python]
+    patterns:
+      - pattern: "bar()"
+"#;
+
     #[test]
     fn test_is_valid_rule_id() {
         assert!(is_valid_rule_id("cs-eh-08-system-out-logging"));
@@ -486,5 +547,122 @@ mod tests {
     fn test_basic_validation() {
         // Basic test that doesn't rely on missing functions
         assert!(true);
+    }
+
+    #[tokio::test]
+    async fn test_validate_collect_counts_all_rules_in_file() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let rule_file = temp_dir.path().join("multi_rules.yml");
+        std::fs::write(&rule_file, TWO_RULES_YAML).unwrap();
+
+        let results = validate_collect(vec![rule_file], None, false)
+            .await
+            .unwrap();
+
+        assert_eq!(results.len(), 1);
+        assert_eq!(results[0].total_rules, 2);
+        assert_eq!(results[0].valid_rules, 2);
+        assert_eq!(results[0].invalid_rules, 0);
+        assert!(results[0].is_valid);
+    }
+
+    #[tokio::test]
+    async fn test_validate_collect_invalid_yaml_counts_zero_rules() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let rule_file = temp_dir.path().join("broken.yml");
+        std::fs::write(&rule_file, "rules:\n  - id: unclosed\n    name: \"oops\n").unwrap();
+
+        let results = validate_collect(vec![rule_file], None, false)
+            .await
+            .unwrap();
+
+        assert_eq!(results.len(), 1);
+        assert_eq!(results[0].total_rules, 0);
+        assert_eq!(results[0].valid_rules, 0);
+        assert_eq!(results[0].invalid_rules, 0);
+        // File-level errors keep total == valid + invalid but still fail
+        assert!(!results[0].is_valid);
+        assert!(!results[0].errors.is_empty());
+    }
+
+    #[tokio::test]
+    async fn test_validate_collect_rejects_rule_without_patterns() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let rule_file = temp_dir.path().join("no_patterns.yml");
+        std::fs::write(
+            &rule_file,
+            r#"
+rules:
+  - id: empty-rule
+    name: Empty Rule
+    message: Has no patterns
+    severity: INFO
+    languages: [java]
+"#,
+        )
+        .unwrap();
+
+        let results = validate_collect(vec![rule_file], None, false)
+            .await
+            .unwrap();
+
+        assert_eq!(results.len(), 1);
+        assert_eq!(results[0].total_rules, 1);
+        assert_eq!(results[0].valid_rules, 0);
+        assert_eq!(results[0].invalid_rules, 1);
+        assert!(!results[0].is_valid);
+    }
+
+    #[tokio::test]
+    async fn test_validate_collect_mixed_file_counts_each_rule() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let rule_file = temp_dir.path().join("mixed.yml");
+        std::fs::write(
+            &rule_file,
+            r#"
+rules:
+  - id: good-rule
+    name: Good Rule
+    message: A valid rule
+    severity: ERROR
+    languages: [java]
+    patterns:
+      - pattern: "foo()"
+  - id: bad-rule
+    name: Bad Rule
+    severity: NOT_A_SEVERITY
+    languages: [java]
+"#,
+        )
+        .unwrap();
+
+        let results = validate_collect(vec![rule_file], None, false)
+            .await
+            .unwrap();
+
+        assert_eq!(results.len(), 1);
+        assert_eq!(results[0].total_rules, 2);
+        assert_eq!(results[0].valid_rules, 1);
+        assert_eq!(results[0].invalid_rules, 1);
+        assert!(!results[0].is_valid);
+        assert_eq!(results[0].errors.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn test_validate_collect_missing_file_is_invalid() {
+        let results = validate_collect(
+            vec![PathBuf::from("/nonexistent/definitely-missing-rules.yml")],
+            None,
+            false,
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(results.len(), 1);
+        assert_eq!(results[0].total_rules, 0);
+        assert_eq!(results[0].valid_rules, 0);
+        assert_eq!(results[0].invalid_rules, 0);
+        assert!(!results[0].is_valid);
+        assert!(!results[0].errors.is_empty());
     }
 }

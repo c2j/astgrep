@@ -533,6 +533,50 @@ fn analyze_with_rule_engine(
     Ok((findings, rules_count))
 }
 
+/// Load rules from a YAML document into the engine one rule at a time.
+///
+/// Each rule is parsed and validated independently (same semantics as the
+/// `validate` and `list` commands via `commands::rule_parse`): a malformed or
+/// invalid rule is skipped with a warning instead of discarding the whole
+/// file, and only rules that pass `RuleValidator` are executed.
+fn load_rules_content_per_rule(
+    engine: &mut astgrep_rules::RuleEngine,
+    content: &str,
+    path: &std::path::Path,
+) -> usize {
+    let entries = match crate::commands::rule_parse::parse_rule_entries(content) {
+        Ok(entries) => entries,
+        Err(e) => {
+            tracing::warn!("Failed to parse rules from {:?}: {}", path, e);
+            return 0;
+        }
+    };
+
+    let mut loaded = 0usize;
+    for entry in entries {
+        match entry.result {
+            Ok(rule) => {
+                let rule_id = rule.id.clone();
+                match engine.add_rule(rule) {
+                    Ok(()) => loaded += 1,
+                    Err(e) => {
+                        tracing::warn!("Skipping invalid rule '{}' in {:?}: {}", rule_id, path, e);
+                    }
+                }
+            }
+            Err(e) => {
+                tracing::warn!(
+                    "Skipping unparseable rule #{} in {:?}: {}",
+                    entry.index,
+                    path,
+                    e
+                );
+            }
+        }
+    }
+    loaded
+}
+
 /// Recursively load all YAML rules into the shared RuleEngine
 fn load_rules_into_engine_from_paths(
     rule_paths: &[PathBuf],
@@ -557,14 +601,7 @@ fn load_rules_into_engine_from_paths(
                 loaded += load_from_dir(&path, engine)?;
             } else if is_yaml(&path) {
                 if let Ok(content) = fs::read_to_string(&path) {
-                    match engine.load_rules_from_yaml(&content) {
-                        Ok(n) => {
-                            loaded += n;
-                        }
-                        Err(e) => {
-                            tracing::warn!("Failed to load rules from {:?}: {}", path, e);
-                        }
-                    }
+                    loaded += load_rules_content_per_rule(engine, &content, &path);
                 }
             }
         }
@@ -576,14 +613,7 @@ fn load_rules_into_engine_from_paths(
         if rule_path.is_file() {
             if is_yaml(rule_path) {
                 if let Ok(content) = std::fs::read_to_string(rule_path) {
-                    match engine.load_rules_from_yaml(&content) {
-                        Ok(n) => {
-                            total += n;
-                        }
-                        Err(e) => {
-                            tracing::warn!("Failed to load rules from {:?}: {}", rule_path, e)
-                        }
-                    }
+                    total += load_rules_content_per_rule(engine, &content, rule_path);
                 }
             }
         } else if rule_path.is_dir() {
